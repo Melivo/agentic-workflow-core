@@ -2,6 +2,13 @@
 
 Die kanonische Paketquelle liegt unter `.apm/`. Verwende die passenden Skills aus `.apm/skills/core-*/`; installierte Harness-Kopien sind keine Paketquelle.
 
+## Zweck der Core-Flows
+
+Core verbindet Projektsteuerung und Softwareentwicklung, damit Menschen
+KI-gestützte Projekte verständlich planen, nachvollziehbar umsetzen und anhand
+konkreter Nachweise abnehmen können. Nutze dafür kleine, prüfbare Arbeitsschritte
+und frühes Feedback. Der Ablauf soll zum Umfang und Risiko der Arbeit passen.
+
 ## Verträge
 
 - [Workflowvertrag](.apm/skills/core-shared/references/workflow-contract.md): Autorisierung, Rückfragen, Scope und Abschluss.
