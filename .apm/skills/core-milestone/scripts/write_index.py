@@ -85,7 +85,8 @@ def mount_fstype(directory):
 def read_index(path):
     """(bytes, mode) des aktuellen Index oder (None, None) bei Abwesenheit."""
     try:
-        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+        # Auch eine Pipe ohne Gegenstelle muss bis zur Typprüfung öffnen können.
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
     except FileNotFoundError:
         return None, None
     except OSError as exc:

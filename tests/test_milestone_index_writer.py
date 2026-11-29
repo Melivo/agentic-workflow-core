@@ -16,9 +16,9 @@ def content(revision, marker='a'):
     return f'schema: milestone-index/v1\ngoal_path: .agentic-workflow/goals/G01/goal.md\nrevision: {revision}\n# {marker}\n'.encode()
 
 
-def run(root, *args, data=b'', index=REL):
+def run(root, *args, data=b'', index=REL, timeout=60):
     proc = subprocess.run([sys.executable, '-I', '-B', str(HELPER), *args, '--root', str(root), '--index', index],
-                          input=data, capture_output=True, timeout=60)
+                          input=data, capture_output=True, timeout=timeout)
     return proc.returncode, json.loads(proc.stdout or b'{}')
 
 
@@ -136,6 +136,21 @@ class IndexWriterTest(unittest.TestCase):
         self.assertEqual(run(link_root, 'write', '--expect-absent', data=content(1))[0], 2)
         self.assertEqual(foreign.read_bytes(), b'keep')
         self.assertEqual(list(other.iterdir()), [])
+
+    def test_fifo_index_refused_without_blocking(self):
+        os.mkfifo(self.index)
+        before = self.index.lstat()
+        for args in (('snapshot',), ('write', '--expect-absent')):
+            with self.subTest(command=args[0]):
+                code, out = run(self.root, *args, data=content(1), timeout=5)
+                self.assertEqual(code, 2, out)
+                self.assertEqual(out['reason'], 'Index ist keine reguläre Datei')
+                self.assertEqual(self.index.lstat().st_ino, before.st_ino)
+        self.index.unlink()
+        self.assertEqual(run(self.root, 'write', '--expect-absent', '--timeout', '0.2',
+                             data=content(1), timeout=5)[0], 0)
+        self.assertEqual(self.index.read_bytes(), content(1))
+        self.assertEqual(self.leftovers(), [])
 
     def test_unsupported_filesystem_stops(self):
         sys.path.insert(0, str(HELPER.parent))
