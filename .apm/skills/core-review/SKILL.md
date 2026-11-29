@@ -1,13 +1,13 @@
 ---
 name: core-review
-description: Prüft unabhängig in frischem Kontext entweder einen vollständigen Planentwurf (regulär vor kanonischem Schreiben, Erstplan-Draft einer Etappe oder eines Handoffs nach dessen Schreiben) vor einer gegebenenfalls noch erforderlichen Nutzerbestätigung (Planreview) oder die integrierte Gesamtänderung eines Plan- oder Direktlaufs nach core-execute (Umsetzungsreview, review/v1). Verwenden auf Anforderung von core-plan oder nach core-execute; nicht für Implementierung, Fixes, Planung oder Nutzerfreigabe.
+description: Prüft unabhängig in frischem Kontext entweder einen vollständigen Planentwurf (regulär vor kanonischem Schreiben, Erstplan-Draft einer Etappe oder eines Handoffs nach dessen Schreiben) vor einer gegebenenfalls noch erforderlichen Nutzerbestätigung (Planreview), neue oder materiell geänderte Ziel- und Etappenentwürfe vor deren Bestätigung (Entwurfsprüfung) oder die integrierte Gesamtänderung eines Plan- oder Direktlaufs nach core-execute (Umsetzungsreview, review/v1); auf ausdrücklichen Nutzerauftrag zusätzlich eine rein lesende Alignment-Prüfung mit genau einer Empfehlung. Verwenden auf Anforderung von core-plan oder core-milestone oder nach core-execute; nicht für Implementierung, Fixes, Planung oder Nutzerfreigabe.
 ---
 
 # Core Review
 
-Beim Erstplan einer Etappe mit Gesamtfreigabe oder aus einem Handoff prüfe den statisch validierten Draft unabhängig und getrennt nach Qualität und Deckung. Review-pass bedeutet nur prüffähig; danach muss der vollständige Inhalt tatsächlich sichtbar präsentiert werden. `core-plan` setzt die Datei nur bei belegter Deckung auf `Confirmed`, sonst wartet es auf die ausdrückliche neue Nutzerfreigabe. Anzeige und alte Ausführungsfreigabe sind keine Zustimmung. Diese Sonderregel gilt nicht für technische Ersatzpläne oder reguläre Pläne ohne Etappenbindung.
+Beim Erstplan einer Etappe mit Gesamtfreigabe, aus einem Handoff oder aus einem ausdrücklichen Startauftrag prüfe den statisch validierten Draft unabhängig und getrennt nach Qualität und Deckung. Review-pass bedeutet nur prüffähig; danach muss der vollständige Inhalt tatsächlich sichtbar präsentiert werden. `core-plan` setzt die Datei nur bei belegter Deckung auf `Confirmed`, sonst wartet es auf die ausdrückliche neue Nutzerfreigabe. Anzeige und alte Ausführungsfreigabe sind keine Zustimmung. Diese Sonderregel gilt nicht für technische Ersatzpläne oder reguläre Pläne ohne Etappenbindung.
 
-`core-review` ist der unabhängige, read-only Prüfworkflow mit zwei getrennten Modi: reguläres Planreview vor kanonischem Schreiben sowie Draft-Review eines Erstplans im Etappenmodus oder aus einem Handoff nach dem einmaligen Draft-Schreiben durch `core-plan`, jeweils vor einer gegebenenfalls noch erforderlichen Nutzerbestätigung, und Umsetzungsreview nach `core-execute`. Beide messen zuerst an der [Zielbindung](../core-shared/references/workflow-contract.md#zielbindung-und-funktionaler-scope), danach an technischer Korrektheit. Bei schreibenden Änderungen prüfen beide Modi die notwendige Dokumentationsabdeckung entlang der betroffenen `AGENTS.md`-Kette, Quellenverknüpfungen und Child-Indizes anhand des gemeinsamen [DOX-Vertrags](../core-shared/references/workflow-contract.md#projektdokumentation-und-dox); ein Laufprotokoll ist kein Ersatz für Projektdokumentation. Read-only und harmlose Änderungen ohne nötige Dokumentation begründen kein Finding wegen fehlender Docs. Die QA-Methode gehört intern dem `qa-reviewer`; sie bildet keinen zweiten öffentlichen QA-Lebenszyklus. `core-review` implementiert **keine Fixes**, erweitert keinen Scope, steuert keine Reparaturschleife und startet keine Subagenten.
+`core-review` ist der unabhängige, read-only Prüfworkflow mit getrennten Modi: reguläres Planreview vor kanonischem Schreiben sowie Draft-Review eines Erstplans im Etappenmodus oder aus einem Handoff nach dem einmaligen Draft-Schreiben durch `core-plan`, jeweils vor einer gegebenenfalls noch erforderlichen Nutzerbestätigung, die Entwurfsprüfung für Ziel- und Etappenentwürfe sowie das Umsetzungsreview nach `core-execute`. Plan- und Umsetzungsreview messen zuerst an der [Zielbindung](../core-shared/references/workflow-contract.md#zielbindung-und-funktionaler-scope), danach an technischer Korrektheit. Bei schreibenden Änderungen prüfen beide Modi die notwendige Dokumentationsabdeckung entlang der betroffenen `AGENTS.md`-Kette, Quellenverknüpfungen und Child-Indizes anhand des gemeinsamen [DOX-Vertrags](../core-shared/references/workflow-contract.md#projektdokumentation-und-dox); ein Laufprotokoll ist kein Ersatz für Projektdokumentation. Read-only und harmlose Änderungen ohne nötige Dokumentation begründen kein Finding wegen fehlender Docs. Die QA-Methode gehört intern dem `qa-reviewer`; sie bildet keinen zweiten öffentlichen QA-Lebenszyklus. `core-review` implementiert **keine Fixes**, erweitert keinen Scope, steuert keine Reparaturschleife und startet keine Subagenten.
 
 ## Situative Designmethoden
 
@@ -30,6 +30,8 @@ Bei jedem Core-Planreview sowie bei ausdrücklich beauftragtem Design, Integrati
 Beginne immer in frischem Kontext und bestimme genau einen Modus:
 
 - **Planreview:** für einen vollständigen, noch unbestätigten Entwurf, den `core-plan` oder eine ausdrückliche Übergabe vorlegt. Lade nur die im [Planreview](../core-shared/references/workflow-contract.md#planreview) genannten Eingaben und folge dem [Planreview-Modus](#planreview-modus).
+- **Entwurfsprüfung:** für neue oder materiell geänderte Ziel- und Definitionsentwürfe, die `core-milestone` vor der Bestätigung vorlegt. Folge dem Abschnitt „Entwurfsprüfung für Ziel und Etappen“ des Workflowvertrags: getrennte Urteile je Entwurf, Pflichtkriterien getrennt von Präferenzen, markierte Evidenzlücken; bei separater Zielprüfung tatsächliche Evidenz zur offenen Frage. Ohne sichere Frischkontextfähigkeit oder bei offener Pflichtlücke kein `pass`. Antworte als Text; schreibe keine Datei und setze keinen Status.
+- **Alignment:** nur auf ausdrückliche Nutzeranfrage; folge dem Abschnitt „Alignment-Prüfung auf ausdrücklichen Auftrag“ des Workflowvertrags. Lies nur exakt benannte Ziel-, Plan- und Nachweisartefakte samt referenzierter Nachweise und den aktuellen Stand. Antworte mit genau einer begründeten Empfehlung (`Fortsetzen`, `Vereinfachen`, `Neuplanen` oder `Stoppen`) und offengelegten Evidenzlücken. Ändere weder Plan, Freigabe, Index, Run noch Originale und starte keinen Folgeworkflow.
 - **Umsetzungsreview:** nur für einen konkreten Run, dessen integrierter Stand durch `core-execute` zur Prüfung übergeben wurde. Lade ausschließlich:
 
 - im Planmodus den exakten bestätigten Plan mit `plan/v1`; im Direktmodus stattdessen die exakte unveränderliche `request.md`-Auftragsgrundlage gemäß `state.yaml.request_path`, ohne einen Plan zu fingieren,
@@ -58,8 +60,12 @@ Schreibe das kanonische Ergebnis des Umsetzungsreviews nach `.agentic-workflow/r
 
 1. Prüfe, dass Entwurf und Originalauftrag vorliegen und zusammengehören. Fehlende Eingaben, widersprüchliche Übergaben oder ein vorgegebenes Urteil ergeben `blocked` mit der Bitte um eine korrigierte Übergabe.
 2. Prüfe zuerst den Gesamtweg nach der [Prüfreihenfolge](../core-shared/references/workflow-contract.md#planreview): Originalziel, Wegfalltest je Task, geerbte Voraussetzungen und Gates, lieferbare Taskgrößen und einen kleineren Alternativweg. Eine formal korrekte Übernahme alter Gates oder ein Vorgänger-pass genügt nicht. Verlange Zerlegung nur mit konkret benannten Ergebnis- oder Schnittstellengrenzen; akzeptiere legitime Schutzmaßnahmen, notwendige atomare Vorgänge und schlanke Aufträge. Prüfe danach die Task-Kriterium-Zuordnung samt Notwendigkeit, den Vorrang bestehender Lösungen, Standards und offizieller Dokumentation, die kleinste hinreichende Lösung, funktionalen und kumulativen Scope, übernommene Voraussetzungen, spekulative Erweiterungen, Ausführbarkeit, angemessene Checks und den Vereinfachungsstopp. Empfiehl, unnötige geplante Arbeit vor ihrer Umsetzung zu streichen.
-3. Prüfe bei Etappenplanung mit Gesamtfreigabe oder bei Handoff-Erstplan zusätzlich die Deckung selbst: Lies `goal.md` mit der tatsächlichen Gesamtfreigabequelle, die exakt ausgewählte Definitionsdatei, den aktuellen Index, Abhängigkeitsnachweise und bei Handoff den Handoff samt aktueller Fortsetzungsanweisung. `gedeckt` nur, wenn Ausführungsrahmen, Etappenkriterien, Nichtziele, Wirkungs-, Risiko- und Kostenrahmen sowie Scope des Plans gemeinsam tragen. Scope-, Sicherheits-, Kosten- oder Entscheidungsabweichungen, fehlende oder widersprüchliche Belege, veraltete Originale und offene wesentliche Entscheidungen ergeben `nicht gedeckt` mit konkreter Nutzerentscheidung. Leite Deckung nie aus Planstatus, Indexwert, Dateiname, Anzeige oder Review-pass ab. Fehlt eine Gesamtfreigabe, lautet das Deckungsurteil `nicht gedeckt`; das ist kein Fehler, sondern verlangt die Nutzerbestätigung dieser Planfassung nach dem bisherigen Weg.
-4. Antworte knapp als Text mit getrennten Urteilen: Qualität (`pass`, `changes_requested` oder `blocked`) mit konkreten Planstellen und Gründen, also den geprüften problematischen Entscheidungen oder offenen Lücken; bei Etappenplanung zusätzlich Deckung (`gedeckt` oder `nicht gedeckt`) mit Originalbelegen. `pass` heißt bestätigungsfähig, nicht bestätigt. Schreibe keine Datei, keinen Run und kein `review.yaml`.
+3. Prüfe bei Etappen-Erstplänen mit Gesamtfreigabe, aus einem Handoff oder aus einem ausdrücklichen Startauftrag zusätzlich die Deckung selbst: Lies `goal.md`, die exakt ausgewählte Definitionsdatei und den aktuellen Index samt relevanten Abhängigkeitsnachweisen; bei einem Handoff lies außerdem den Handoff und die aktuelle Fortsetzungsanweisung. Bei ausdrücklichem Startauftrag prüfe die aktuelle Nutzeranweisung selbst als Originalbeleg, nicht eine Nacherzählung, einen Dateinamen oder ein allein gesetztes Freigabefeld. Der Auftrag deckt nur das darin ausdrücklich benannte Ziel und die eindeutige Milestone-ID; nach gültiger Neuauflösung gilt die Deckung nur für diese Definition und ihre unveränderten Kriterien. `gedeckt` nur, wenn der belegte Ausführungsrahmen, Etappenkriterien, Nichtziele, Wirkungs-, Risiko- und Kostenrahmen sowie Scope des Plans gemeinsam tragen. Scope-, Sicherheits-, Kosten- oder Entscheidungsabweichungen, fehlende oder widersprüchliche Belege, veraltete Originale und offene wesentliche Entscheidungen ergeben `nicht gedeckt` mit konkreter Nutzerentscheidung. Leite Deckung nie aus Planstatus, Indexwert, Dateiname, Anzeige oder Review-pass ab.
+
+Vergleichsfälle:
+- Belegter Startauftrag mit gedecktem Erstplan ohne Gesamtfreigabe im Ziel: gedeckt.
+- Kein belegter Startauftrag und keine andere gültige Freigabe: nicht gedeckt.
+4. Antworte knapp als Text mit getrennten Urteilen: Qualität (`pass`, `changes_requested` oder `blocked`) mit konkreten Planstellen und Gründen, also den geprüften problematischen Entscheidungen oder offenen Lücken; bei Etappenplanung zusätzlich Deckung (`gedeckt` oder `nicht gedeckt`) mit Originalbelegen. `pass` heißt bestätigungsfähig, nicht bestätigt. Belege auch bei `pass` knapp den kleinsten geprüften Alternativweg, erreichbare Voraussetzungen je Pflichtcheck und die Aufgabenverteilung; beruht ein Vollgraph auf offener wegbestimmender Richtungsannahme, ist das kein `pass`. Schreibe keine Datei, keinen Run und kein `review.yaml`.
 
 Nach der Textantwort liegt der nächste interne Schritt bei `core-plan`: vollständige Anzeige, bei belegter Deckung `Confirmed`, Indexbindung durch `core-milestone` und Übergabe an Execute ohne neue Nutzerantwort gemäß Workflowvertrag. Das Review erteilt selbst keine Freigabe; Nur-Planen und fehlende Deckung stoppen weiterhin die Umsetzung.
 
@@ -72,6 +78,27 @@ Nach der Textantwort liegt der nächste interne Schritt bei `core-plan`: vollst�
 3. Prüfe Freshness und Vollständigkeit der Checkevidenz. Ein Exitcode 0, eine Agentenbehauptung oder ein Bericht allein beweist keine fachliche Erfüllung.
 4. Validiere, dass der verwendete Gortex-View zum aktuellen Checkout oder Worktree gehört. Ein Fallback- oder inaktiver Ref-View bleibt read-only und wird als Evidenzgrenze sichtbar.
 5. Stoppe mit `blocked`, wenn eine materielle Eingabe, sichere Umgebung, erforderliche Fähigkeit oder aktuelle Pflichtprüfung fehlt und kein belastbares Urteil möglich ist.
+
+### Git-Bindung des Umsetzungsreviews
+
+Nutze `../core-shared/scripts/git_work_state.py` vom Verzeichnis des jeweils
+geladenen `SKILL.md` als Nachbarbundle, ohne Producerpfad im Verbraucherprojekt.
+Der Shared-Guide `../core-shared/AGENTS.md`
+besitzt CLI und Fehlervertrag; ein gleichwertiger Read-only-Nachweis ist zulässig.
+Lade Ausgang und letzten belegten Run-Stand aus dem Handoff. Prüfe denselben
+Fingerprint unabhängig vor und nach dem Abschlussreview und vor Wiederverwendung:
+HEAD, Index, Arbeitsbaum und nicht ignorierte unversionierte Inhalte müssen
+mit der geprüften Grundlage übereinstimmen. Statusliste allein genügt nicht.
+Nicht zugeordnete Fremddrift oder nicht zuverlässig beobachtbare Zustände
+ergeben kein Pass. Prüfe zudem Pfadübergänge gegen die aktuellen Taskresultate.
+
+Pinne den SHA-256-Dateihash des geprüften Manifests als eindeutigen Kommentar
+`# git-work-state-sha256: <64 hex digits>` im bestehenden `review.yaml`;
+das Run-Handoff verweist auf dieses Manifest. Keine neuen `review/v1`-Felder
+und keine Vorlagenänderung. Fehlender oder widersprüchlicher Pin ergibt kein
+aktuelles Pass. Altes Review ohne Pin bleibt historisch.
+Reviewausgabe und ignorierte Runartefakte sind nicht Teil des Produktfingerprints;
+prüfrelevante ignorierte Eingaben benötigen separate Pins.
 
 ### 2. Risiken aus der Änderung ableiten
 
@@ -134,7 +161,7 @@ Jede neue Reviewrunde beginnt erneut in frischem Kontext aus aktuellen Artefakte
 
 ## Abschluss
 
-Ein Planreview ist mit seiner Textantwort abgeschlossen. Ein Umsetzungsreview ist abgeschlossen, wenn der Run-Eingang exakt aus `state.yaml` und Handoff aufgelöst und geprüft ist (`plan_path` im Planmodus, `request_path` im Direktmodus) und `.agentic-workflow/runs/<run-id>/review.yaml` dem unveränderten `review/v1` entspricht, jedes Finding reproduzierbar ist, das Urteil aus aktueller Evidenz folgt und der nächste Übergang eindeutig ist. Berichte zusätzlich knapp:
+Planreview, Entwurfsprüfung und Alignment sind mit ihrer Textantwort abgeschlossen. Ein Umsetzungsreview ist abgeschlossen, wenn der Run-Eingang exakt aus `state.yaml` und Handoff aufgelöst und geprüft ist (`plan_path` im Planmodus, `request_path` im Direktmodus) und `.agentic-workflow/runs/<run-id>/review.yaml` dem unveränderten `review/v1` entspricht, jedes Finding reproduzierbar ist, das Urteil aus aktueller Evidenz folgt und der nächste Übergang eindeutig ist. Berichte zusätzlich knapp:
 
 - geprüfte Risiken und bewusst nicht aktivierte Prüfdimensionen,
 - ausgeführte und blockierte Checks mit Grund,

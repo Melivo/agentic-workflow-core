@@ -1,11 +1,29 @@
 ---
 name: core-init-project
-description: Initialisiert oder aktualisiert den Repository-Preflight oder gleicht ausdrücklich ausgewählte verwaltete Projektanweisungen in AGENTS.md gegen ihre Vorlagen ab. Verwenden für projektspezifische Einrichtung und selektiven Core-/Serena-Gortex-Abgleich; nicht für MCP-Installation, globale Benutzeranweisungen oder allgemeine Repositoryaudits.
+description: >-
+  Initialisiert oder aktualisiert den Repository-Preflight, gleicht ausdrücklich
+  ausgewählte verwaltete Projektanweisungen in AGENTS.md ab oder erstellt auf
+  ausdrücklichen Auftrag einen quellengebundenen Vorschlag für OpenChamber-
+  Projekteinstellungen. Der OpenChamber-Einstieg endet ohne Speichern, Trust
+  oder Befehlswirkung; nicht für MCP-Installation, globale Benutzeranweisungen
+  oder allgemeine Repositoryaudits.
 ---
 
 # Core Init Project
 
-Bei ausdrücklich angefordertem Anweisungsabgleich führe ausschließlich Abschnitt 6 aus; überspringe normales Init, Provideraudit, Laufzeiteinrichtung und `.gitignore`-Pflege. Andernfalls richte den Repository-Harness für genau ein konkretes Projekt ein. Bewahre manuelle Inhalte, bestehende generierte Bereiche und fremde verwaltete Blöcke. `core-init-project` pflegt seinen eigenen Projektblock in `AGENTS.md` und den unten begrenzten lokalen Artefaktschutz in `.gitignore`; es installiert keine Provider, startet keine Subagenten und erzeugt keinen Workflowzustand.
+Bei einem ausdrücklichen Auftrag zu OpenChamber-Projekteinstellungen nutze
+nur den bedingten OpenChamber-Einstieg weiter unten und liefere zunächst einen
+quellengebundenen Vorschlag. Ein separat angeforderter Speicherauftrag ist ein
+eigener Schritt; dieser Einstieg erteilt keine Speicher-, Trust- oder
+Ausführungsfreigabe. Quellenbelege und den konkreten Speicherablauf enthält
+die bedingte Referenz. Bei ausdrücklich angefordertem Anweisungsabgleich führe
+ausschließlich Abschnitt 6 aus; überspringe normales Init, Provideraudit,
+Laufzeiteinrichtung und `.gitignore`-Pflege. Andernfalls richte den
+Repository-Harness für genau ein konkretes Projekt ein. Bewahre manuelle
+Inhalte, bestehende generierte Bereiche und fremde verwaltete Blöcke.
+`core-init-project` pflegt seinen eigenen Projektblock in `AGENTS.md` und den
+unten begrenzten lokalen Artefaktschutz in `.gitignore`; es installiert keine
+Provider, startet keine Subagenten und erzeugt keinen Workflowzustand.
 
 ## Eingaben und Verträge
 
@@ -18,6 +36,39 @@ Lade vor einer Mutation:
 - die interne [Provider- und Laufzeitreferenz](references/provider-setup.md) nur für Code-Intelligence-Readiness, Interpreterauflösung oder ausdrücklich ausgewählte Provideraktionen.
 
 Die Provider- und Laufzeitmethodik ist vollständig in dieses Bundle integriert. Verwende sie **inline** im aktuellen Lauf: kein zweiter Skill-Einstieg, kein Subagent und kein separater Status.
+
+## Optionaler Vorschlagsweg für OpenChamber-Projekteinstellungen
+
+Lade bei diesem Auftrag die
+[fachliche Referenz](references/openchamber-project-settings.md). Der Weg
+bleibt von normalem Init und selektivem `AGENTS.md`-Abgleich unabhängig und
+endet zunächst mit dem Vorschlag; Details zu Quellen, Speichern und Auslösern
+stehen ausschließlich in der Referenz.
+
+Ermittle Feldwerte ausschließlich aus den in der Referenz belegten, konkreten
+Repositoryquellen. Lies keine persönlichen oder geteilten Konfigurationsquellen
+pauschal. Bei unbekanntem Altzustand bitte um eine minimierte sichere Quelle;
+Secret-Werte werden nicht gelesen, protokolliert oder ausgegeben. Stelle eine
+Vorschau mit Zielbereich (geteilt oder persönlich), exaktem Diff, Quelle,
+Arbeitsort, späterem Auslöser und Nebenwirkungen bereit. Bei Kollision,
+Konfigurationsdrift, unklarer Wirkung oder fehlendem belegten Schreibweg bleibt
+der Bericht ein nutzbarer Vorschlag.
+
+Im gepinnten v2.8.1 bildet der Trust-Digest nur Shared-Setup-/Teardown-
+Kommandos und Action-ID, -Befehl sowie optional `runIn` ab; Wait ist
+ausgeschlossen. Davon getrennt setzt oder löscht der Shared-Schreibhandler
+den persönlichen `sharedTrust`-Eintrag. Beide Commit-Belege stehen in der
+[fachlichen Referenz](references/openchamber-project-settings.md#konfigurationsquellen-und-schutz).
+Der Shared-Schreibweg bleibt ausgeschlossen.
+Auch persönliche UI-Felder können bei Fokusverlust oder Klick bereits
+speichern; die konkreten ersten Auslöser und Handler stehen in der Referenz.
+Erzeuge die Vorschau außerhalb der Eingabefelder. Prüfe lokalen Versions-
+und Feldbeleg, sicheren Altzustand, exakten Diff, fehlenden Drift und die
+separate Freigabe vor jeder möglichen Schreibinteraktion — insbesondere vor
+Fokus, Eingabe oder Klick. Ein Vorschlag erteilt keine Speicherfreigabe.
+Der Environment-Editor kann beim Speichern eines nichtleeren Kommandos
+unmittelbar einen Reload auslösen. Nutze keinen internen HTTP-Schreibweg.
+Ohne belegten ersten Auslöser und erfüllte Gates bleibt es beim Vorschlag.
 
 ## Workflow
 

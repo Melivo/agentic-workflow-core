@@ -6,11 +6,11 @@ Repositorydateien übertragen den Workflowkontext. Dieses Dokument definiert Eig
 
 | Information | Kanonische Source of Truth | Eigentümer |
 | --- | --- | --- |
-| Systemdesign des Pakets | `DESIGN.md` | Architekturentscheidung |
+| Historische Designreferenz, keine aktuelle Quelle | `DESIGN.md` | keiner; geltende Regeln stehen in diesen Verträgen und den Skills |
 | Gesamtziel und gemeinsame bestätigte Entscheidungen | `.agentic-workflow/goals/<goal-id>/goal.md` mit `goal/v1` | `core-milestone` |
 | Unveränderliche Etappendefinition und Version | `.agentic-workflow/goals/<goal-id>/milestones/<milestone-id>-v<version>.yaml` mit `milestone-definition/v1` | `core-milestone` |
 | Versionsauswahl, aktuelle Etappe und Nachweisreferenzen | `.agentic-workflow/goals/<goal-id>/index.yaml` mit `milestone-index/v1` | `core-milestone` |
-| Ziel, Scope und Taskgraph | `.agentic-workflow/plans/<plan-name>.md` mit `plan/v1`; ein Erstplan einer Etappe mit Gesamtfreigabe oder aus einem Handoff darf dort bis zur Bestätigung einmalig als `Draft` stehen | `core-plan` |
+| Ziel, Scope und Taskgraph | `.agentic-workflow/plans/<plan-name>.md` mit `plan/v1`; ein Erstplan einer Etappe mit Gesamtfreigabe, aus einem Handoff oder aus einem ausdrücklich belegten Startauftrag darf dort bis zur Bestätigung einmalig als `Draft` stehen | `core-plan` |
 | unveränderliche Auftragsgrundlage eines Direktlaufs | `.agentic-workflow/runs/<run-id>/request.md` | `core-execute` |
 | aktueller Resume-Zustand | `.agentic-workflow/runs/<run-id>/state.yaml` | `core-execute` |
 | Task- und Checkevidenz | neue Versuche: `.agentic-workflow/runs/<run-id>/tasks/<task-id>/attempt-<nn>.yaml` mit `task-result/v1`; bestehende `.agentic-workflow/runs/<run-id>/tasks/<task-id>.yaml` bleiben lesbarer Legacy-Pfad | `core-execute` persistiert die Ergebnisse read-only Agenten; ein ausdrücklich schreibender Agent darf ausschließlich seine Ergebnisdatei gemäß Taskresultatausnahme ändern |
@@ -20,7 +20,7 @@ Repositorydateien übertragen den Workflowkontext. Dieses Dokument definiert Eig
 
 Der bestätigte Plan bleibt unverändert. Direktläufe schreiben keinen Plan und führen keinen fingierten `Confirmed`-/`plan/v1`-Status. `request.md` hält den Originalauftrag und die ausdrückliche Freigabe, Ziel/Nichtziele, erlaubte Pfade, genau einen verantwortlichen registrierten Fachagenten, Akzeptanz und Checks unveränderlich fest. `state.yaml` enthält nur den aktuellen Resume-Zustand, keine Eventhistorie. `handoff.md` wird ersetzt statt angehängt. Honcho und Tool-Memories sind keine Sources of Truth. Ziel, Definition, Index, bestätigter Plan, Runzustand, Taskversuche und Review bleiben getrennte Artefakte mit den unten ausgewiesenen Eigentümern; Task-/Reviewstatus wird nicht in Ziel oder Definition kopiert. Einfache Vorhaben ohne Etappenstruktur benötigen weder Ziel noch Index.
 
-Für eine Etappenplanung sind die kanonischen Formate [goal/v1](../../core-milestone/references/goal-format.md), [milestone-definition/v1](../../core-milestone/references/milestone-format.md) und [milestone-index/v1](../../core-milestone/references/milestone-index-format.md). Diese Quellen sind maßgeblich; dieser Vertrag fasst Eigentum und Workflowbezüge zusammen. `milestone/v1` ist nur Legacy-Leseformat.
+Für eine Etappenplanung sind die kanonischen Formate [goal/v1](../../core-milestone/references/goal-format.md), [milestone-definition/v1](../../core-milestone/references/milestone-format.md) und [milestone-index/v1](../../core-milestone/references/milestone-index-format.md). Diese Quellen sind maßgeblich; dieser Vertrag fasst Eigentum und Workflowbezüge zusammen. `milestone/v1` ist nur Legacy-Leseformat. Bei einem neuen ID-Abhängigkeitsbezug pinnt der Plan die beim Start aufgelöste höchste gültige Version im selben Ziel samt Definitionspfad und aktuellem Abschlussnachweis; bestehende feste Verweise bleiben unverändert. Resume behält Plan- und Runbindung. Den Nachweis der vorbestätigten [Entwurfsprüfung](workflow-contract.md#entwurfsprüfung-für-ziel-und-etappen) hält `core-milestone` in der bestehenden Zielprosa von `goal.md` fest, ohne YAML-Feld oder zweite Logdatei.
 
 ## `plan/v1`
 
@@ -50,7 +50,7 @@ tasks:
         pass: "Exitcode 0 und erwartete fachliche Beobachtung"
 ```
 
-Jeder Task hat genau einen registrierten Agenten. `context_paths` und `scope` bleiben getrennt; leeres `scope` bedeutet read-only. Abhängigkeiten sind der einzige Ordnungsmechanismus. Jedes Akzeptanzkriterium wird durch mindestens einen Check gedeckt. Materielle Unsicherheit verhindert `Confirmed`. Task-Kriterium-Zuordnung und der Abschnitt `## Planreview` stehen im Markdowntext um den Graphen; das Kernformat erhält dafür keine Felder, und ein Planreview erzeugt weder Run noch `review/v1` ([Planreview](workflow-contract.md#planreview)). Nur der Erstplan einer Etappe mit Gesamtfreigabe oder aus einem Handoff darf nach statischer Validierung vor dem unabhängigen Planreview als Draft am einen vorgesehenen Pfad geschrieben werden; `core-plan` besitzt die Datei und `core-review` schreibt keine. Draft ist nicht ausführbar, kein bestätigter Plan und nicht in `plan_paths`. Nach Review, vollständiger tatsächlicher Anzeige und belegter Deckung oder neuer ausdrücklicher Nutzerfreigabe wird dieselbe Datei Confirmed. `Confirmed` bedeutet ausführbar nur mit belegter Freigabequelle (persönliche Einzelbestätigung oder Gesamtdeckung); der Statuswert allein beweist keine Freigabe. Danach verknüpft ausschließlich `core-milestone` die Datei in `plan_paths` und aktualisiert `current_approval` gemäß Indexformat. Technische Ersatzplanung und reguläre Pläne ohne Etappenbindung bleiben unberührt.
+Jeder Task hat genau einen registrierten Agenten. `context_paths` und `scope` bleiben getrennt; leeres `scope` bedeutet read-only. Abhängigkeiten sind der einzige Ordnungsmechanismus. Jedes Akzeptanzkriterium wird durch mindestens einen Check gedeckt. Materielle Unsicherheit verhindert `Confirmed`. Task-Kriterium-Zuordnung und der Abschnitt `## Planreview` stehen im Markdowntext um den Graphen; das Kernformat erhält dafür keine Felder, und ein Planreview erzeugt weder Run noch `review/v1` ([Planreview](workflow-contract.md#planreview)). Nur der Erstplan einer Etappe mit Gesamtfreigabe, aus einem Handoff oder aus einem ausdrücklich belegten Startauftrag darf nach statischer Validierung vor dem unabhängigen Qualitäts- und Deckungsreview als Draft am einen vorgesehenen Pfad geschrieben werden; der Startauftrag muss durch Originalauftrag und gültige Etappendefinition belegt sein, ein Handoff als Kontext allein genügt nicht. `core-plan` besitzt die Datei und `core-review` schreibt keine. Draft ist nicht ausführbar, kein bestätigter Plan und nicht in `plan_paths`. Nach unabhängigem Qualitäts- und Deckungsreview sowie vollständiger tatsächlicher Anzeige wird dieselbe Datei Confirmed, wenn der Originalauftrag oder eine andere gültige Freigabe die Planwirkung deckt; fehlt der Originalauftrag, die Deckung oder ist eine Wirkung ungedeckt, bleibt sie Draft bis zur ausdrücklichen Nutzerfreigabe. `Confirmed` bedeutet ausführbar nur mit belegter Freigabequelle (persönliche Einzelbestätigung, Gesamtdeckung oder ausdrücklich belegter Startauftrag); der Statuswert allein beweist keine Freigabe. Danach verknüpft ausschließlich `core-milestone` die Datei in `plan_paths` und aktualisiert `current_approval` gemäß Indexformat. Technische Ersatzplanung und reguläre Pläne ohne Etappenbindung bleiben unberührt.
 
 ## Runzustand
 
@@ -82,11 +82,30 @@ checks:
 limitations: []
 ```
 
-`task_id` bleibt ein Pflichtfeld. Im Direktmodus verwendet das einzelne requestgebundene Ausführungsstück darin den Wert `direct`; die vorhandene Pflichtfeldsemantik von `task-result/v1` bleibt unverändert, und der Eintrag erzeugt weder Plan-Taskgraph noch Schemafelder. `changed_paths` entspricht den tatsächlichen Änderungen im Repository, einschließlich dort angelegter Helper. Private, temporäre oder extern ausgeführte Helper und ihre Wirkungen außerhalb des Repositorys stehen mit Zweck, exakten freigegebenen Pfaden und Existenz- oder Änderungsnachweis in der vorhandenen `acceptance[].evidence`, `checks[].evidence` und `limitations`; ohne Secretinhalte, ohne globale Dateisysteminventur und ohne neues Feld. Dort steht auch der kurze [Zielabgleich](workflow-contract.md#zielbindung-und-funktionaler-scope). Ein Exitcode ersetzt keine fachliche Beobachtung. Fehlende aktuelle Pflichtcheckevidenz führt zu `partial` oder `blocked`. `core-execute` persistiert die Rückgabe eines read-only Agenten in dessen Taskresultat; der Agent selbst erhält dadurch keine Schreibrechte an Produkt- oder Runartefakten. Ist der zugewiesene Agent ausdrücklich für Änderungen vorgesehen, darf er als eng begrenzte Ausnahme nur genau seine eigene Ergebnisdatei schreiben, nicht Plan, Runstatus, Handoff oder Review.
+`task_id` bleibt ein Pflichtfeld. Im Direktmodus verwendet das einzelne requestgebundene Ausführungsstück darin den Wert `direct`; die vorhandene Pflichtfeldsemantik von `task-result/v1` bleibt unverändert, und der Eintrag erzeugt weder Plan-Taskgraph noch Schemafelder. `changed_paths` entspricht den tatsächlichen Änderungen im Repository, einschließlich dort angelegter Helper. Private, temporäre oder extern ausgeführte Helper und ihre Wirkungen außerhalb des Repositorys stehen mit Zweck, exakten freigegebenen Pfaden und Existenz- oder Änderungsnachweis in der vorhandenen `acceptance[].evidence`, `checks[].evidence` und `limitations`; ohne Secretinhalte, ohne globale Dateisysteminventur und ohne neues Feld. Dort steht auch der kurze [Zielabgleich](workflow-contract.md#zielbindung-und-funktionaler-scope). Bei Reparaturfortschritt belegen diese vorhandenen Evidenzfelder den überprüfbaren Vorher-/Nachher-Vergleich, das verbesserte konkrete Abnahmekriterium oder die geklärte tragende Annahme und die reproduzierbare Beobachtung; eine bloß geänderte Fehlermeldung oder unbelegte Behauptung genügt nicht. Ein Exitcode ersetzt keine fachliche Beobachtung. Fehlende aktuelle Pflichtcheckevidenz führt zu `partial` oder `blocked`. `core-execute` persistiert die Rückgabe eines read-only Agenten in dessen Taskresultat; der Agent selbst erhält dadurch keine Schreibrechte an Produkt- oder Runartefakten. Ist der zugewiesene Agent ausdrücklich für Änderungen vorgesehen, darf er als eng begrenzte Ausnahme nur genau seine eigene Ergebnisdatei schreiben, nicht Plan, Runstatus, Handoff oder Review.
 
 Für Helper- und Wirkungsnachweise bedeutet „ohne Secretinhalte“: Verwende Pfade und Metadaten statt Inhalte geheimnistragender Dateien. Falls Struktur nötig ist, redigiere sie lokal vor jeder Toolausgabe. Secretwerte gelangen weder in Toolargumente noch in Tooloutput, Evidenz oder Dispatch; nachträgliches Redigieren eines bereits ausgegebenen Inhalts genügt nicht.
 
 Ein neuer Versuch wird als neue, unveränderliche Datei unter `tasks/<task-id>/attempt-<nn>.yaml` abgelegt (`nn` mindestens zweistellig, fortlaufend und innerhalb dieses Runs/Tasks eindeutig). Frühere Versuche bleiben erhalten; ein Retry darf sie nicht überschreiben oder umdeuten. `attempt` im `task-result/v1` beschreibt dieselbe fortlaufende Kennung. Bestehende `tasks/<task-id>.yaml` werden als Legacy-Ergebnis weiter gelesen; es gibt keine automatische Umbenennung oder Migration. Fehlende, doppelte oder widersprüchliche Versuchsbezüge blockieren Wiederverwendung.
+
+## Entscheidungen und Installationsbelege
+
+Wesentliche Runentscheidungen stehen mit Entscheidung, Grund und exaktem
+Originalbezug in `acceptance[].evidence`, `checks[].evidence` oder
+`limitations` des zuständigen Taskversuchs. Bestätigte Ziel-/Planentscheidungen
+bleiben bei ihrem bisherigen Eigentümer; der Task verweist auf diese Originale.
+Es entsteht weder ein neues Journal noch ein zusätzliches Schemafeld.
+
+Tatsächliche Installationen werden in denselben Evidenzfeldern mit Zeitpunkt,
+Werkzeug/Version, Zweck, Umgebung, Ergebnis und Originalprüfbezug belegt,
+soweit beobachtet. Fehlende Metadaten werden als Prüflücke benannt, nicht
+erraten. Geplante, hypothetische oder nicht ausgeführte Installationsschritte
+bleiben ausdrücklich `nicht ausgeführt`; sie sind kein Installationsnachweis.
+Ein Testfall oder eine Installationsfreigabe beweist keine reale Installation.
+Das Run-Handoff verweist auf die fortsetzungsrelevanten Entscheidungs- und
+Installationsoriginale samt offenen Grenzen, statt sie als Zweitprotokoll
+abzuschreiben. Eigentum und Formate von Run, Taskresultat und Review bleiben
+unverändert.
 
 ## Handoff
 
@@ -97,6 +116,20 @@ Das Handoff verwendet [`../assets/handoff.md`](../assets/handoff.md). Bei Etappe
 Das Umsetzungsreview verwendet [`../assets/review-finding.yaml`](../assets/review-finding.yaml). Ein Finding enthält reproduzierbare Evidenz, Owner, Ort, Auswirkung, erwartete Behebung und Wiederprüfung. `task_id` wird gesetzt, wenn eine eindeutige Zuordnung möglich ist; ein Querschnittsfinding erhält mindestens einen klaren `owner` und Bereich. Ein Bloat-Finding nutzt dieselben Felder: `expected_resolution` nennt den kleinsten sicheren Rückbau, `verification` die danach weiterhin erfüllten Originalkriterien.
 
 Die Schweregrade bleiben `blocking | high | medium | low`; ein CRITICAL-Befund wird als `blocking` abgebildet, HIGH bleibt `high`. Materielle Änderungen an Ziel, Scope, Architektur oder Akzeptanz werden an `core-plan` zurückgegeben und nicht durch zusätzliche Schemafelder verschleiert.
+
+## Git-Belege im bestehenden Run
+
+Startmanifest vor Produktmutation und letzter belegter Run-Stand liegen als
+Checkevidenz im Runordner, ohne Dateiinhalte oder neuen Workflowstatus.
+Das Handoff referenziert beide Originale und den SHA-256-Dateihash des geprüften
+Manifests. Die Felder und CLI von `git_work_state.py` besitzt der
+Shared-Guide `../AGENTS.md`.
+Ein gleichwertiger Read-only-Nachweis bleibt zulässig.
+
+Das Umsetzungsreview pinnt genau diesen Dateihash als eindeutigen Kommentar
+`# git-work-state-sha256: <64 hex digits>` in `review.yaml`.
+`review/v1` und Vorlage bleiben unverändert. Fehlender oder widersprüchlicher
+Pin bedeutet kein aktuelles Pass; alte Reviews ohne Pin bleiben historisch.
 
 ## Aufbewahrung und Integrität
 

@@ -15,11 +15,13 @@ Verwende einen aktuell vom Benutzer genannten Pfad oder den im verfügbaren Kont
 
 Fehlt im Planmodus eine eindeutige Zuordnung oder kommen mehrere Pläne beziehungsweise Runs infrage, frage gezielt nach dem Plan oder Run. Fehlt das identifizierte Artefakt oder ist `status: Confirmed` nicht validierbar, stoppe Produktmutationen und fordere das fehlende Eingabeartefakt beziehungsweise `core-plan` an; fehlende/verlorene Planartefakte werden nicht in Direktmodus umgedeutet. Ein aktiver gebundener Plan, eine gepinnte Etappe oder Milestone-Arbeit bleibt im Planweg. Im Direktmodus gilt die explizite Direktauftragsgrenze statt eines Planersatzes; Eskalation führt über die Referenz zu `core-plan`. „Plan erweitern und umsetzen“ identifiziert bei eindeutiger Zuordnung denselben Plan, erlaubt aber keine direkte Planmutation: Route die Erweiterung zu `core-plan`; führe nur den bestätigten Ersatzplan aus.
 
-Lade aus frischem Kontext:
+Lade vor der Ausführung die aktuellen Originale:
 
 - im Planmodus den exakt identifizierten Plan; im Direktmodus erstelle vor Mutation die unveränderliche `request.md` nach [direct-mode.md](references/direct-mode.md),
 - aktuelle Projektanweisungen und den Repositorystand,
 - bei Resume `.agentic-workflow/runs/<run-id>/state.yaml`, `handoff.md`, vorhandene `task-result/v1`-Dateien und `review.yaml`.
+
+Bei einer gedeckten Etappe setzt `core-execute` nach `core-plan` in derselben Hauptsitzung fort. Unabhängige Plan- und Umsetzungsreviews beginnen weiterhin in frischem Kontext; Resume bleibt an Plan, Run und Run-ID gebunden.
 
 Der Plan bleibt unverändert. Laufstatus, Retryzähler, Evidenz und Findings gehören ausschließlich in die Run-Artefakte.
 
@@ -39,15 +41,40 @@ Verwende die [Handoffvorlage](../core-shared/assets/handoff.md), wenn `core-revi
 
 ### 1. Plan und Drift validieren
 
-1. Im Planmodus prüfe `schema: plan/v1`, `status: Confirmed` und genau einen eingebetteten Taskgraphen. Im Direktmodus folge ausschließlich [direct-mode.md](references/direct-mode.md); erzeuge keinen Plan und fingiere keine Bestätigung. Bei gepinnter Etappenarbeit lade Ziel, Index und exakte Definitionsversion erneut; verifiziere enthaltene IDs/Pfade, Indexauswahl/-freigabe, Planbindung und deren aktuelle Gültigkeit vor Start. Ein Versions-/Auswahlwechsel oder abgelöster Plan blockiert Start und Resume; route zu `core-milestone` für Auswahlklärung und zu `core-plan` für nötigen Ersatzplan. Setze weder automatisch fort noch überschreibe den laufenden Plan. Resume und Review-Reparaturen behalten dieselbe Run-ID; legacy `milestone/v1` wird nur über den ausdrücklich benannten Pfad gelesen.
+1. Im Planmodus prüfe `schema: plan/v1`, `status: Confirmed` und genau einen eingebetteten Taskgraphen. Im Direktmodus folge ausschließlich [direct-mode.md](references/direct-mode.md); erzeuge keinen Plan und fingiere keine Bestätigung. Bei Resume gepinnter Etappenarbeit lade Ziel, Index, exakte Definitionsversion, Plan und Run erneut; verifiziere IDs/Pfade, Indexauswahl/-freigabe, Planbindung und aktuelle Gültigkeit. Ein Versions-/Auswahlwechsel oder abgelöster Plan blockiert Resume; route zur Auswahlklärung an `core-milestone` und für einen nötigen Ersatzplan an `core-plan`. Ein ausdrücklich beauftragter Neustart ist davon getrennt: `core-milestone` löst für die benannte M-ID im selben Ziel die höchste gültige Version neu auf, aktualisiert Auswahl/Aktivierung anhand des Originalauftrags und übergibt den neu geprüften Planpfad. Ein bereits aktiver Plan/Run bleibt stets Resume. Setze weder automatisch fort noch überschreibe den laufenden Plan. Resume und Review-Reparaturen behalten dieselbe Run-ID; legacy `milestone/v1` wird nur über den ausdrücklich benannten Pfad gelesen.
 2. Im Planmodus validiere für jeden Task einen registrierten Fachagenten, getrennte `context_paths` und `scope`, bekannte erforderliche MCPs, einen azyklischen Abhängigkeitsgraphen sowie die vollständige Abdeckung aller Akzeptanzkriterien durch eindeutige Checks. Im Direktmodus validiere stattdessen die in `request.md` fixierten Pfade, genau einen Owner, Akzeptanz und Checks; lege keinen Taskgraphen an. Bei schreibenden strukturrelevanten Tasks (Code, Tools, Pakete, Einrichtung, Automation) prüfe zusätzlich direkt die [S00-Basis](../core-architecture/references/design-baseline.md) für die tatsächlich betroffenen Strukturen und Verträge, ohne unbetroffene Bereiche zu inventarisieren; stelle sicher, dass der Task diese kanonische Referenz in `context_paths` als Lesequelle enthält und die Akzeptanz-/Checkfelder ihre anwendbaren Ergebnisse überprüfbar abdecken.
 3. Behandle einen leeren `scope` als read-only. Ein Check mit Build-, Compile-, Bundle-, Package- oder Installationswirkung ist ohne passende ausdrückliche Autorisierung blockiert.
 4. Vergleiche im Planmodus Planannahmen, im Direktmodus Originalauftrag und `request.md`, referenzierte Pfade, vorhandenen Diff und wiederverwendete Evidenz mit dem aktuellen Repositorystand. Drift macht betroffene Evidenz ungültig.
 5. Prüfe bei Start, Resume und jedem Taskresultat die Auslöser der [evidenzbasierten Ersatzplanung](../core-shared/references/workflow-contract.md#evidenzbasierte-ersatzplanung). Bei einem Auslöser stoppe die Produktarbeit, sichere Zustand und Evidenz und übergib automatisch an `core-plan`; prüfe vor Annahme des Ersatzplans dessen ausdrückliche oder belegte abgeleitete Freigabe gemäß Workflowvertrag sowie statische Validierung und unabhängigen Planreview-pass. Ein gedeckter technischer Ersatzplan benötigt bei bestehendem Ausführungsauftrag keine neue Nutzerbestätigung; ungedeckte oder unklare Wirkungen bleiben blockiert. Bei kompatibler Drift aktualisiere nur Runzustand und neu zu erhebende Evidenz, niemals den Plan.
 6. Prüfe bei schreibender Arbeit im tatsächlichen Änderungspfad die benötigte Dokumentationsabdeckung entlang der zuständigen `AGENTS.md`-Kette und den DOX-Zustand; eine einzelne vorhandene Guide-Datei belegt keinen vollständigen Baum. Initialisierung oder Ergänzung darf nur ausgeführt werden, wenn konkrete Pfade und Wirkungen im bestätigten Task-Scope stehen. Fehlende Setupfähigkeit oder ungültige Quelle blockiert abhängige Arbeit statt spontaner Installation oder eigener Ersatzregeln. Read-only und harmlose Änderungen ohne nötigen Guide-Edit lösen keine Setup-Pflicht aus.
-7. Nur im Planmodus prüfe den Abschnitt `## Planreview` der bestätigten Fassung gemäß [Planreview](../core-shared/references/workflow-contract.md#planreview). Fehlt er bei einem nach diesem Vertrag erstellten Plan, stoppe vor jeder Mutation und route zu `core-plan`. Für vorher bestätigte Pläne und Runs ohne historisches Planreview führe vor weiterer Mutation eine ausdrücklich so bezeichnete Kompatibilitätsprüfung gegen Originalziel und Scope durch, ohne Artefakte zu migrieren oder eine Freigabe zu erfinden; ein materieller Konflikt geht zur Ersatzplanung. Direktmodus prüft stattdessen den exakten `request_path` gegen Originalauftrag und aktuelle Scopegrenzen. Bei einem Etappenplan mit Gesamtfreigabe oder Handoff prüft `core-execute` selbst die Eingangsbedingungen: `status: Confirmed` mit belegter Freigabequelle (Gesamtdeckung oder echte Nutzerbestätigung), Review-pass für genau diese Planfassung, Indexbindung der Auswahl (`current_approval` `goal-covered` oder `user-confirmed`) samt `plan_paths`-Verknüpfung sowie die passende Originalquelle der Ausführungsfreigabe: Beruht der Plan auf einer Gesamtfreigabe (auch der ersten Etappe), prüft `core-execute` diese in `goal.md` samt bestätigter Definition und Index. Beruht er auf einer echten Einzelbestätigung (etwa eines Handoff-Erstplans ohne Gesamtfreigabe), prüft es die im Plantext belegte Nutzerbestätigung dieser Planfassung; eine historische Gesamtfreigabe ist dann nicht nötig. `Confirmed`, ein Indexwert oder bloße Auswahl allein genügen nicht. Fehlt eine Bedingung, stoppt der Start; `core-plan` bzw. `core-milestone` klären die Lücke. `core-execute` repariert die Indexbindung nicht selbst.
+7. Nur im Planmodus prüfe den Abschnitt `## Planreview` der bestätigten Fassung gemäß [Planreview](../core-shared/references/workflow-contract.md#planreview). Fehlt er bei einem nach diesem Vertrag erstellten Plan, stoppe vor jeder Mutation und route zu `core-plan`. Für vorher bestätigte Pläne und Runs ohne historisches Planreview führe vor weiterer Mutation eine ausdrücklich so bezeichnete Kompatibilitätsprüfung gegen Originalziel und Scope durch, ohne Artefakte zu migrieren oder eine Freigabe zu erfinden; ein materieller Konflikt geht zur Ersatzplanung. Direktmodus prüft stattdessen den exakten `request_path` gegen Originalauftrag und aktuelle Scopegrenzen. Bei einem Etappenplan mit Gesamtfreigabe, Handoff-Erstplan oder ausdrücklichem Neustartauftrag prüft `core-execute` selbst die Eingangsbedingungen: `status: Confirmed` mit belegter Freigabequelle, Review-pass für genau diese Planfassung, Indexbindung der Auswahl (`current_approval` `goal-covered` oder `user-confirmed`) samt `plan_paths`-Verknüpfung sowie die passende Originalquelle der Ausführungsfreigabe. Bei Gesamtfreigabe prüft es diese in `goal.md` samt bestätigter Definition und Index. Bei einer echten Einzelbestätigung (etwa einem Handoff-Erstplan ohne Gesamtfreigabe) prüft es die im Plantext belegte Nutzerbestätigung dieser Planfassung. Bei ausdrücklichem Neustart prüft es den im Plantext belegten Originalauftrag für das konkrete Ziel und die benannte M-ID sowie die durch `core-milestone` neu aufgelöste Definition und Indexbindung; eine historische Gesamtfreigabe ist dafür nicht nötig. `Confirmed`, ein Indexwert oder bloße Auswahl allein genügen nicht. Fehlt eine Bedingung, stoppt der Start; `core-plan` beziehungsweise `core-milestone` klären die Lücke. `core-execute` repariert die Indexbindung nicht selbst.
 
 Nach erfolgreicher eigener Eingangsprüfung führe die intern übergebene gedeckte Etappe ohne neue Nutzerantwort aus. Verlange weder einen Goal-/Reinject-Prompt noch eine zusätzliche Startformel; der [Erstplan-Ablauf](../core-shared/references/workflow-contract.md#handoff-abgeleitete-planungsbefugnis-und-erstplanfreigabe) und ausdrückliches Nur-Planen bleiben bindend. Bestehende aktive Plan-/Runarbeit bleibt Resume statt Neuplanung oder neuer Run-ID.
+
+### Git-Stand an Start, Resume und Review binden
+
+Vor jeder Produktmutation halte den Ausgang mit dem Read-only-Helfer
+`../core-shared/scripts/git_work_state.py` fest. Löse ihn vom Verzeichnis des
+jeweils geladenen `SKILL.md` als Nachbarbundle auf, nicht von einem Producerpfad.
+Der Skriptvertrag steht im Shared-Guide `../core-shared/AGENTS.md`.
+Ein gleichwertiger Read-only-Nachweis mit denselben Bezugspunkten ist zulässig.
+HEAD oder Statusliste allein genügen nicht.
+
+Bewahre Startmanifest und letzten belegten Run-Stand als Checkevidenz im
+Runordner; keine Dateiinhalte oder neuen Statusfelder. Bei Resume vergleiche
+den aktuellen Stand sowohl mit dem Ausgang als auch mit dem letzten belegten
+Run-Stand. Trenne vorbestehende Änderungen von belegten Runänderungen je Pfad,
+Index und Arbeitsbaum. Nicht eindeutig zugeordnete Fremddrift stoppt.
+Erlaubte Pfade allein beweisen keine eigene Änderung.
+
+Nach jeder Integration erhebe den Stand erneut und ordne alle Übergänge den
+Taskresultaten zu. Vor dem Abschlussreview pinne den Manifest-Dateihash
+(SHA-256) im Handoff. Prüfe denselben Fingerprint unabhängig vor und nach dem
+Abschlussreview und vor jeder Wiederverwendung. Drift entwertet betroffene
+Checks und Review-pass; nicht zuverlässig beobachtbare Zustände ergeben kein
+Pass. Altes Review ohne Pin bleibt historisch, nicht aktuell.
+Vergleichsfreigaben für Pfade verdecken niemals HEAD- oder Indexänderungen;
+legitime SCM-Übergänge brauchen separat belegte Autorisierung und neue Prüfung.
 
 ### 2. Run anlegen oder Resume durchführen
 
@@ -102,6 +129,25 @@ Ein Exitcode 0 oder eine Agentenbehauptung genügt nicht. Änderungen außerhalb
 
 Integriere akzeptierte Taskergebnisse einzeln in den autoritativen Checkout. Führe keine internen Task-Commits ohne ausdrückliche Commitautorisierung aus. Prüfe nach jeder Integration den tatsächlichen Gesamtdiff und führe alle betroffenen Checks auf dem integrierten Stand erneut aus. Beginne die nächste abhängige Arbeit erst, wenn die Integration und ihre Evidenz belastbar sind.
 
+Ist zusätzlich ein Task-Commit beauftragt, übergib erst nach Integration und
+erfolgreicher Prüfung die exakt zugeordneten Dateiänderungen samt separater
+SCM-Freigabe an `core-devops`. Umsetzung oder Review-pass allein autorisieren
+weder Staging noch Commit. Ohne diese Freigabe bleiben Index und History
+unverändert; bestehendes Staging und fremde Arbeitsbaumänderungen bleiben erhalten.
+Überlappende oder nicht eindeutig eigene Pfade blockieren den Commit.
+Der native Weg steht in [Git-Operationen](../core-devops/references/git-operations.md#begrenzte-task--und-korrekturcommits);
+kein zusätzlicher Commit-Runner.
+
+Ohne Dateiänderung entsteht kein Commit; kein leerer Commit. Korrekturen
+werden als neue additive Commits belegt, mit Befundreferenz und betroffenen
+Task-IDs; kein automatischer Amend oder History-Rewrite. Halte Freigabequelle,
+geprüfte Pfade und Checks, Commit-ID, Elterncommit und verbleibenden Fremdstand
+in den vorhandenen `acceptance[].evidence`, `checks[].evidence` und `limitations`
+des Taskresultats fest, ohne neue Statusfelder oder Doppeljournal.
+Bei fehlender Freigabe oder Änderung vermerke ausdrücklich „nicht ausgeführt“
+samt Grund statt einer Commit-ID. Nach einem Commit erhebe den Git-Stand neu;
+vorherige Checks und Review-pass gelten nicht ungeprüft für den neuen Stand.
+
 ### 6. An frisches Review übergeben
 
 Ersetze `.agentic-workflow/runs/<run-id>/handoff.md` anhand der Shared-Vorlage. Referenziere genau den Eingang des Laufs: Planpfad oder `request_path` (bei Direktmodus), Runzustand, aktuellen Repositorystand oder Diff, Taskresultate, Prüfevidenz und Einschränkungen. Starte `core-review` in frischem Kontext; übergib weder Implementierungsdiskussion noch Chatverlauf als Source of Truth.
@@ -113,6 +159,7 @@ Ersetze `.agentic-workflow/runs/<run-id>/handoff.md` anhand der Shared-Vorlage. 
 - Bei einem Auslöser der Ersatzplanung nutze denselben oben verlinkten Übergang statt weiter zu reparieren. Übernimm bei Fortsetzung derselben offenen Findings die bereits verwendeten Review-Reparaturrunden rein deskriptiv in den neuen Run; weder Ersatzplan noch Umbenennung eines Findings begründet einen neuen Versuch. Greift der Vereinfachungsstopp des Workflowvertrags, startet kein weiterer automatischer Zyklus.
 - Bei `blocked` dokumentiere den fehlenden Eingang, die Fähigkeit oder Autorisierung und stoppe die abhängige Arbeit.
 - Starte die nächste automatische `execute ↔ review`-Reparatur nur gemäß [evidenzbasierte Fortsetzung von Versuchen](../core-shared/references/workflow-contract.md#evidenzbasierte-fortsetzung-von-versuchen): Der nächste Versuch benennt neue Erkenntnis oder eine unterscheidbare prüfbare Hypothese, die kleinste Prüfung, realistische Reparierbarkeit, Aufwand/Risiko/Restnutzen und sichere Abbruchbedingungen. Mehr als zwei begründete Versuche sind möglich; ohne tragfähigen Ansatz stoppt der Lauf früh mit den verbleibenden Findings. Neue Namen oder Zähler sind keine neue Begründung.
+- Bewerte Fortschritt bei der Reparatur anhand überprüfbarer Vorher-/Nachher-Evidenz und ihres Bezugs zu einem konkreten Abnahmekriterium oder einer tragenden Annahme. Verwende dafür die vorhandenen `acceptance[].evidence`, `checks[].evidence` und `limitations`; eine geänderte Fehlermeldung oder unbelegte Behauptung ist kein Fortschritt. Bei wiederholter Reparatur ohne solchen Beleg nutzt das bestehende unabhängige Review zuerst den Gesamtweg gegen den Originalauftrag, bevor weitere lokale Reparatur erwogen wird. Die bestehenden Review-Auslöser und die Recherche vor einem weiteren Versuch nach zwei erfolglosen Reparaturen bleiben unverändert.
 
 Bei gepinnter Etappe folgt nach verifiziertem Etappenabschluss verpflichtend `core-handoff` und anschließend Halt gemäß [Fresh-Context-Übergaben](../core-shared/references/workflow-contract.md#fresh-context-ubergaben). Plane oder starte nicht unmittelbar die Folgeetappe. Das interne Run-Handoff für Review und Resume bleibt davon unberührt.
 

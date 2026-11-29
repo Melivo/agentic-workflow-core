@@ -64,6 +64,7 @@ CORE_FILES = (
  '.apm/skills/core-milestone/references/goal-format.md',
  '.apm/skills/core-milestone/references/milestone-format.md',
  '.apm/skills/core-milestone/references/milestone-index-format.md',
+ '.apm/skills/core-milestone/scripts/write_index.py',
  '.apm/skills/core-refactor/SKILL.md', '.apm/skills/core-research/SKILL.md',
  '.apm/skills/core-shared/LICENSE',
  '.apm/skills/core-shared/assets/handoff.md',

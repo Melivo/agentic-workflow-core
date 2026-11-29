@@ -9,10 +9,12 @@ Gortex-/Serena-Providerintegration für genau ein konkretes Projekt bereitstelle
 
 Dieses Bundle besitzt den öffentlichen Einstieg `SKILL.md`, den
 stdlib-only-Blockabgleich, die internen Provider-Skripte und -Referenzen sowie
-deren Originaltests und Herkunftsnachweise. Globale Benutzeranweisungen bleiben
-bei `core-user2agent-instructions`; der Merge erzeugt keine neue globale
-Schreibberechtigung. Übergeordnete Skillindizes und allgemeine Paketdokumentation
-gehören ihren bisherigen Eigentümern.
+deren Originaltests und Herkunftsnachweise. Die bedingte OpenChamber-Projekt-
+einstellungsreferenz bleibt fachlich bei diesem Bundle; sie ergänzt den
+Vorschlagsweg, ändert aber nicht die bestehenden Init- oder Abgleichverträge.
+Globale Benutzeranweisungen bleiben bei `core-user2agent-instructions`; der
+Merge erzeugt keine neue globale Schreibberechtigung. Übergeordnete Skillindizes
+und allgemeine Paketdokumentation gehören ihren bisherigen Eigentümern.
 
 ## Local Contracts
 
@@ -22,6 +24,9 @@ gehören ihren bisherigen Eigentümern.
   Provideraktionen geladen.
 - [Konfigurationsrangfolge](references/configuration-precedence.md) und
   [REQUIREMENTS.md](REQUIREMENTS.md) bleiben die fachlichen Besitzquellen.
+- Die bedingt geladene [OpenChamber-Projekteinstellungsreferenz](references/openchamber-project-settings.md)
+  besitzt Feld-/Quellenbelege und Regeln für Vorschau, Speichern und spätere
+  Auslöser; sie eröffnet weder einen Schreibadapter noch einen Live-Zugriff.
 - `scripts/serena_safety.py` besitzt die Provider-Audit-/Applylogik und die
   Serena/Gortex-Vorlagen; `scripts/reconcile_blocks.py` bleibt unabhängig und
   benötigt nur die Python-Standardbibliothek.

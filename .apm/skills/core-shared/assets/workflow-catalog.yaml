@@ -9,8 +9,8 @@ workflows:
     mutation_class: no-product-write
     fresh_context_on_entry: false
   - id: core-milestone
-    predecessors: [core-brainstorm, core-execute]
-    successors: [core-plan, core-handoff]
+    predecessors: [core-brainstorm, core-execute, core-review]
+    successors: [core-plan, core-handoff, core-review]
     input_schemas: [text, goal/v1, milestone-definition/v1, milestone-index/v1, milestone/v1, task-result/v1, review/v1]
     output_schemas: [goal/v1, milestone-definition/v1, milestone-index/v1, text]
     mutation_class: milestone-artifact-write
@@ -36,10 +36,11 @@ workflows:
     # text also permits explicit direct user entry; request.md is a run artifact, not a new schema.
     output_schemas: [task-result/v1]
     mutation_class: repository-and-run-artifact-write
-    fresh_context_on_entry: true
+    # Ein gedeckter Etappenstart setzt nach core-plan in derselben Hauptsitzung fort.
+    fresh_context_on_entry: false
   - id: core-review
-    predecessors: [core-plan, core-execute]
-    successors: [core-execute, core-plan, completed]
+    predecessors: [core-plan, core-execute, core-milestone]
+    successors: [core-execute, core-plan, core-milestone, completed]
     input_schemas: [text, plan/v1, task-result/v1]
     output_schemas: [text, review/v1]
     mutation_class: review-artifact-write
@@ -61,6 +62,12 @@ transitions:
   - from: core-milestone
     outcome: completion_handoff_ready
     to: core-handoff
+  - from: core-milestone
+    outcome: draft_review_requested
+    to: core-review
+  - from: core-review
+    outcome: draft_review_result
+    to: core-milestone
   - from: core-plan
     outcome: plan_review_requested
     to: core-review
