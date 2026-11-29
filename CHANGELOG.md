@@ -4,6 +4,13 @@
 
 - Ergänzt reproduzierbare lokale/CI-Prüfungen und eine standardmäßig deaktivierte, getrennte Release-PR- und Veröffentlichungskette. GitHub-Livebetrieb und App-Einrichtung sind nicht bestätigt.
 
+## [0.20.0](https://github.com/Melivo/agentic-workflow-core/compare/v0.19.0...v0.20.0) (2026-11-29)
+
+
+### Features
+
+* **core:** ship reviewed milestone and run safeguards ([dd997aa](https://github.com/Melivo/agentic-workflow-core/commit/dd997aa538da31790350811ee95b9efaf8caceb1))
+
 ## [0.19.0](https://github.com/Melivo/agentic-workflow-core/compare/v0.18.0...v0.19.0) (2026-11-24)
 
 
