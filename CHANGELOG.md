@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased — M02 (nicht veröffentlicht)
+## Release-Automation
 
-- Ergänzt reproduzierbare lokale/CI-Prüfungen und eine standardmäßig deaktivierte, getrennte Release-PR- und Veröffentlichungskette. GitHub-Livebetrieb und App-Einrichtung sind nicht bestätigt.
+- Die getrennte CI- und Releasekette wurde mit `v0.6.0` eingeführt.
+  Der GitHub-Release-Lauf für `v0.20.0` ist
+  [verifiziert](https://github.com/Melivo/agentic-workflow-core/actions/runs/46245046135).
 
 ## [0.20.0](https://github.com/Melivo/agentic-workflow-core/compare/v0.19.0...v0.20.0) (2026-11-29)
 
