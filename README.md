@@ -5,7 +5,16 @@
 
 **Planen, kontrolliert umsetzen, unabhängig prüfen.**
 
-Agentic Workflow Core ist ein portables Paket aus Agent-Skills für KI-gestützte Softwareentwicklung mit OpenCode und Codex. Es nutzt die Fähigkeiten des jeweiligen Agent-Harnesses; es ist keine zusätzliche Orchestrierungs-CLI und kein autonomer Releasebot. Pläne, Aufträge, Ergebnisse und Reviews bleiben als nachvollziehbare Dateien erhalten.
+Agentic Workflow Core verbindet Projektsteuerung und KI-gestützte
+Softwareentwicklung. Du legst fest, was erreicht werden soll und woran du den
+Erfolg erkennst. Core macht die Umsetzung in kleinen, prüfbaren Schritten
+nachvollziehbar, damit du Fortschritt und Abschluss anhand von Nachweisen
+beurteilen kannst. Der Ablauf passt sich dem Umfang und Risiko der Arbeit an.
+
+Core ist ein portables Paket aus Agent-Skills für OpenCode und Codex. Es nutzt
+die Funktionen der jeweiligen Agent-Umgebung; es ist keine zusätzliche
+Orchestrierungs-CLI und kein autonomer Releasebot. Pläne, Aufträge, Ergebnisse
+und Reviews bleiben als Dateien erhalten.
 
 [Installation](#installation) · [Erste Verwendung](#erste-verwendung) · [Skills](#skills) · [Grenzen](#grenzen) · [Entwicklung](docs/development.md)
 
