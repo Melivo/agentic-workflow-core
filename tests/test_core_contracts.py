@@ -44,7 +44,353 @@ def canonical_examples():
     return documents
 
 
+def scenario_input(case_id):
+    cases = json.loads((ROOT / 'tests/core_scenario_cases.json').read_text())['cases']
+    return copy.deepcopy(next(c['input'] for c in cases if c['id'] == case_id))
+
+
+def m02_start_fixture():
+    data = scenario_input('handoff-covered-stage-first-user-confirmed')
+    source = '.agentic-workflow/requests/restart-M02.md'
+    data.update(primary_sessions=1, plan_review_fresh=True, implementation_review_fresh=True,
+                goal_prompt_emitted=False,
+                orders={source: dict(action='restart', goal_path=data['prompt']['goal_path'],
+                                     milestone_id='M02', commissioned_definitions=[data['prompt']['definition_path']],
+                                     planning_only=False, scope=['src/'])})
+    data['original_paths'].append(source)
+    data['coverage'].update(source_kind='explicit-start', source_path=source,
+                            frame_confirmed=False, frame_explained_before_question=False,
+                            frame_definitions=[], review_inputs=data['original_paths'][:])
+    return data
+
+
+def m02_restart_fixture():
+    documents = examples_fixture()
+    documents[2]['milestones'][0]['current'] = False
+    current = documents[1]
+    current['definition_path'] = documents[2]['milestones'][0]['definition_path']
+    latest = dict(current, version=10, definition_path=current['definition_path'].replace('-v2.', '-v10.'))
+    documents.insert(2, latest)
+    source = '.agentic-workflow/requests/restart-M02.md'
+    activated = copy.deepcopy(documents[-1])
+    activated['revision'] += 1
+    activated['milestones'][0]['selected'] = False
+    activated['milestones'].append(dict(activated['milestones'][0], version=10,
+        definition_path=latest['definition_path'], selected=True, current=True, current_approval='user-confirmed'))
+    return dict(kind='selection', purpose='restart', documents=documents, index=documents[-1], activated_index=activated,
+                milestone_id='M02', resolved={'M02': 10}, order_path=source,
+                orders={source: dict(action='restart', goal_path=current['goal_path'], milestone_id='M02',
+                                     commissioned_definitions=[latest['definition_path']])},
+                original_paths=[source, current['goal_path'], current['definition_path'], latest['definition_path']],
+                originals_read=True, active_plan_or_run=False, owner='core-milestone',
+                atomic_update=True, primary_sessions=1, plan_review_fresh=True, implementation_review_fresh=True)
+
+
+def m02_dependency_fixture(id_only=True):
+    documents = scenario_input('handoff-covered-stage-first-user-confirmed')['documents']
+    goal, first, second, index = documents
+    index['milestones'][1].update(current=True, current_approval='user-confirmed')
+    latest = dict(first, version=10)
+    documents.insert(2, latest)
+    historical = index['milestones'][0]
+    ref = copy.deepcopy(historical['completion_refs'][0])
+    # Model exact v10 evidence, not inherited v1 status or criterion labels.
+    ref = json.loads(json.dumps(ref).replace('M01-v1-', 'M01-v10-').replace('M01-v1.', 'M01-v10.'))
+    ref['version'] = 10
+    index['milestones'].insert(1, dict(historical, version=10, selected=False,
+        definition_path=ref['definition_path'], plan_paths=[ref['plan_path']],
+        run_paths=[ref['run_path']], completion_refs=[ref]))
+    if id_only:
+        second['dependencies'] = [{'id': 'M01'}]
+    return documents
+
+
 class ContractTests(unittest.TestCase):
+    def test_m02_v3_legacy_fixed_dependency_stays_pinned(self):
+        documents = m02_dependency_fixture(False)
+        before = copy.deepcopy(documents)
+        checker.validate_artifacts(documents)
+        goal = documents[0]['id']
+        definitions = {(d['goal_path'], d['id'], d['version']): d for d in documents if d['schema'] == 'milestone-definition/v1'}
+        fixed = next(d for d in documents if d.get('id') == 'M02')['dependencies'][0]
+        self.assertEqual(checker.dependency_key('.agentic-workflow/goals/' + goal + '/goal.md', fixed, definitions)[2], 1)
+        self.assertEqual(documents, before)
+        fixed.pop('definition_path')
+        with self.assertRaisesRegex(checker.ContractError, 'Abhängigkeit muss ID/Version'):
+            checker.validate_artifacts(documents)
+
+    def test_m02_v3_id_dependency_resolves_highest_despite_stale_index(self):
+        documents = m02_dependency_fixture()
+        checker.validate_artifacts(documents)
+        binding = dict(kind='artifacts', documents=documents,
+            definition_path='.agentic-workflow/goals/G01/milestones/M02-v1.yaml',
+            dependency_bindings=[dict(id='M01', version=10, definition_path='.agentic-workflow/goals/G01/milestones/M01-v10.yaml')])
+        checker.validate_scenario(binding)
+        stale = dict(binding, dependency_bindings=[dict(id='M01', version=1,
+            definition_path='.agentic-workflow/goals/G01/milestones/M01-v1.yaml')])
+        with self.assertRaisesRegex(checker.ContractError, 'Plan pinnt nicht'):
+            checker.validate_scenario(stale)
+        index = documents[-1]
+        self.assertTrue(next(e for e in index['milestones'] if e['version'] == 1 and e['id'] == 'M01')['selected'])
+        # Highest definition is required even though the old index still selects v1.
+        next(e for e in index['milestones'] if e['version'] == 10)['completion_refs'] = []
+        with self.assertRaisesRegex(checker.ContractError, 'vor belegtem Abhängigkeitsabschluss'):
+            checker.validate_artifacts(documents)
+        restart = m02_restart_fixture()
+        checker.validate_scenario(restart)
+        restart['resolved'] = {'M02': 2}
+        with self.assertRaisesRegex(checker.ContractError, 'nicht höchste Version'):
+            checker.validate_scenario(restart)
+
+    def test_m02_v3_id_dependency_rejects_missing_exact_completion(self):
+        for mutation in ('missing', 'old-version', 'criterion', 'invalid-highest'):
+            documents = m02_dependency_fixture()
+            entry = next(e for e in documents[-1]['milestones'] if e['version'] == 10)
+            if mutation == 'missing':
+                entry['completion_refs'] = []
+            elif mutation == 'old-version':
+                entry['completion_refs'] = copy.deepcopy(documents[-1]['milestones'][0]['completion_refs'])
+            elif mutation == 'criterion':
+                entry['completion_refs'][0]['acceptance_ids'] = ['MAC99']
+            else:
+                next(d for d in documents if d.get('schema') == 'milestone-definition/v1' and d['version'] == 10)['approval'] = 'Draft'
+            with self.subTest(mutation=mutation), self.assertRaises(checker.ContractError):
+                checker.validate_artifacts(documents)
+
+    def test_m02_v3_resume_rejects_silent_version_switch(self):
+        data = scenario_input('handoff-covered-stage-first-user-confirmed')
+        prompt = dict(kind='prompt', purpose='resume', index=data['final_index'], prompt=data['prompt'])
+        checker.validate_scenario(prompt)
+        # A newly discovered file cannot silently replace the pinned plan/run.
+        prompt['prompt']['definition_path'] = prompt['prompt']['definition_path'].replace('-v1.', '-v10.')
+        prompt['prompt']['version'] = 10
+        with self.assertRaisesRegex(checker.ContractError, 'veralteter Start-/Goal-Prompt'):
+            checker.validate_scenario(prompt)
+        restart = m02_restart_fixture()
+        restart['active_plan_or_run'] = True
+        with self.assertRaisesRegex(checker.ContractError, 'aktive Arbeit bleibt Resume'):
+            checker.validate_scenario(restart)
+
+    def test_m02_v3_uncovered_effect_keeps_plan_draft(self):
+        for deviation in ('special_effect', 'uncovered_cost', 'planning_only'):
+            data = m02_start_fixture()
+            data['coverage']['deviations'] = [deviation]
+            data.update(final_plan=copy.deepcopy(data['draft']), final_index=copy.deepcopy(data['index']), execute=False)
+            checker.validate_scenario(data)
+            data['execute'] = True
+            with self.subTest(deviation=deviation), self.assertRaisesRegex(checker.ContractError, 'Erstplan-Halt ohne belegte Deckung'):
+                checker.validate_scenario(data)
+
+    def test_m02_v3_milestone_creation_does_not_emit_goal_prompt(self):
+        for data in (m02_start_fixture(), scenario_input('handoff-covered-stage-first-user-confirmed')):
+            data.update(primary_sessions=1, plan_review_fresh=True, implementation_review_fresh=True, goal_prompt_emitted=False)
+            checker.validate_scenario(data)
+            self.assertTrue(data['execute'])
+            self.assertFalse(data['new_user_approval'])
+            data['goal_prompt_emitted'] = True
+            with self.assertRaisesRegex(checker.ContractError, 'separater Goal-Prompt'):
+                checker.validate_scenario(data)
+        sources = {p: (ROOT / p).read_text() for p in checker.HANDOFF_SOURCES}
+        checker.check_handoff_sources(sources)
+        path = '.apm/skills/core-milestone/SKILL.md'
+        with self.assertRaisesRegex(checker.ContractError, 'direkter Etappenübergang verletzt'):
+            checker.check_handoff_sources(dict(sources, **{path: sources[path] + '\nFülle den Goal-Prompt aus.'}))
+
+    def test_m02_v3_retry_and_replacement_thresholds(self):
+        data = scenario_input('m02-repair-research')
+        checker.validate_scenario(data)
+        data['research']['alternative'] = ''
+        with self.assertRaisesRegex(checker.ContractError, 'zwei erfolglose Reparaturen verlangen Recherche'):
+            checker.validate_scenario(data)
+        # One failure is still an ordinary in-task repair, not an automatic replan.
+        data['repair_history'].pop()
+        checker.validate_scenario(data)
+        data.update(next_action='replacement', repair_history=[
+            dict(kind='replacement', blocker=data['blocker'], outcome='failed', plan='p01'),
+            dict(kind='replacement', blocker=data['blocker'], outcome='failed', plan='p02-renamed')],
+            halted_before_replacement=True, decision_questions=['Kann die vorhandene Relationsprüfung den Blocker lösen?'],
+            new_evidence=['evidence/relation-comparison.txt'])
+        checker.validate_scenario(data)
+        for change, message in (({'halted_before_replacement': False}, 'vor drittem Ersatzplan'),
+                                ({'decision_questions': []}, 'kein weiterer Ersatzplan'),
+                                ({'new_evidence': []}, 'kein weiterer Ersatzplan'),
+                                ({'automatic_alignment': True}, 'automatisches Alignment')):
+            with self.subTest(change=change), self.assertRaisesRegex(checker.ContractError, message):
+                checker.validate_scenario(dict(data, **change))
+
+    def test_m02_v3_milestone_completion_handoff_then_stop(self):
+        data = scenario_input('completion-positive')
+        data['events'] = ['review-pass', 'milestone-check', 'core-handoff', 'halt']
+        checker.validate_scenario(data)
+        for events in (['review-pass', 'halt'], ['review-pass', 'milestone-check', 'halt', 'core-handoff'],
+                       data['events'] + ['next-plan']):
+            with self.subTest(events=events), self.assertRaisesRegex(checker.ContractError, 'Handoff vor Halt'):
+                checker.validate_scenario(dict(data, events=events))
+        with self.assertRaisesRegex(checker.ContractError, 'Handoff und Halt'):
+            checker.validate_scenario(dict(data, next_started=True, next_authorized=True))
+
+    def test_m02_v3_rejects_second_primary_coordinator(self):
+        data = m02_start_fixture()
+        checker.validate_scenario(data)
+        for change in ({'primary_sessions': 2}, {'plan_review_fresh': False}, {'implementation_review_fresh': False}):
+            with self.subTest(change=change), self.assertRaisesRegex(checker.ContractError, 'zweiter Hauptkoordinator'):
+                checker.validate_scenario(dict(data, **change))
+        sources = {p: (ROOT / p).read_text() for p in checker.HANDOFF_SOURCES}
+        path = '.apm/skills/core-shared/references/workflow-contract.md'
+        with self.assertRaisesRegex(checker.ContractError, 'zweiter Hauptkoordinator'):
+            checker.check_handoff_sources(dict(sources, **{path: sources[path] + '\nEtappenstart: zweite Hauptsitzung erforderlich.'}))
+        catalog = checker.load_yaml((ROOT / '.apm/skills/core-shared/assets/workflow-catalog.yaml').read_text())
+        checker.validate_catalog(catalog)
+        for owner in ('core-execute', 'core-review'):
+            broken = copy.deepcopy(catalog)
+            workflow = next(w for w in broken['workflows'] if w['id'] == owner)
+            workflow['fresh_context_on_entry'] = not workflow['fresh_context_on_entry']
+            with self.subTest(owner=owner), self.assertRaisesRegex(checker.ContractError, 'Fresh-Context-Grenze'):
+                checker.validate_catalog(broken)
+
+    def test_m02_v3_rejects_uncommissioned_definition(self):
+        data = m02_restart_fixture()
+        checker.validate_scenario(data)
+        before = copy.deepcopy(data)
+        data['orders'][data['order_path']]['commissioned_definitions'] = []
+        with self.assertRaisesRegex(checker.ContractError, 'Definition nicht beauftragt'):
+            checker.validate_scenario(data)
+        self.assertEqual(data['documents'], before['documents'], 'approval field must not confer authority')
+        data = before
+        data['original_paths'].remove(data['order_path'])
+        with self.assertRaisesRegex(checker.ContractError, 'ohne Originalauftrag'):
+            checker.validate_scenario(data)
+
+    def test_m02_v3_orders_versions_numerically_within_goal(self):
+        data = m02_restart_fixture()
+        other_goal = dict(data['documents'][0], id='G02')
+        other = dict(data['documents'][1], version=99, goal_path='.agentic-workflow/goals/G02/goal.md',
+                     definition_path='.agentic-workflow/goals/G02/milestones/M02-v99.yaml')
+        data['documents'].extend([other_goal, other])
+        checker.validate_scenario(data)  # v10, not lexicographic v2 or foreign v99.
+        data['resolved'] = {'M02': 99}
+        with self.assertRaisesRegex(checker.ContractError, 'nicht höchste Version im selben Ziel'):
+            checker.validate_scenario(data)
+        data['resolved'] = {'M02': 2}
+        next(d for d in data['documents'] if d.get('version') == 10)['title'] = ''
+        with self.assertRaisesRegex(checker.ContractError, 'Outcome/Kriterien fehlen'):
+            checker.validate_scenario(data)  # No fallback to valid v2.
+
+    def test_m02_v3_review_rejects_missing_start_authorization(self):
+        data = m02_start_fixture()
+        checker.validate_scenario(data)  # No goal-frame authorization and no second personal approval.
+        data['orders'] = {}
+        with self.assertRaisesRegex(checker.ContractError, 'kein belegter Startauftrag'):
+            checker.validate_scenario(data)
+        data.update(final_plan=copy.deepcopy(data['draft']), final_index=copy.deepcopy(data['index']), execute=False)
+        checker.validate_scenario(data)
+        sources = {p: (ROOT / p).read_text() for p in checker.HANDOFF_SOURCES}
+        path = '.apm/skills/core-review/SKILL.md'
+        clause = 'Kein belegter Startauftrag und keine andere gültige Freigabe: nicht gedeckt'
+        self.assertIn(clause, sources[path])
+        with self.assertRaisesRegex(checker.ContractError, 'Handoff-Klausel fehlt'):
+            checker.check_handoff_sources(dict(sources, **{path: sources[path].replace(clause, '')}))
+
+    def test_m02_v3_rejects_exclusive_draft_legacy_with_start_text_intact(self):
+        # RV01: append contradictions without deleting the positive start clauses.
+        original_read = Path.read_text
+        clauses = {
+            '.apm/skills/core-plan/SKILL.md': 'ausschließlich der Erstplan einer Etappe mit Gesamtfreigabe oder aus einem Handoff darf bis zur Bestätigung einmalig am vorgesehenen Pfad `status: Draft` tragen.',
+            '.apm/skills/core-shared/references/artifact-contract.md': 'Nur der Erstplan einer Etappe mit Gesamtfreigabe oder aus einem Handoff darf nach statischer Validierung vor dem unabhängigen Planreview als Draft am einen vorgesehenen Pfad geschrieben werden.',
+            '.apm/skills/core-shared/references/workflow-contract.md': 'Der Erstplan einer Etappe mit Gesamtfreigabe (auch der ersten Etappe) oder aus einem Handoff wird nach vollständiger statischer Validierung zunächst als genau eine `Draft`-Datei am vorgesehenen Planpfad geschrieben.',
+        }
+        clauses['.apm/skills/core-handoff/assets/start-prompt.md'] = 'Der vollständige Erstplan bleibt Draft, bis belegte Gesamtdeckung oder eine neue ausdrückliche Nutzerfreigabe ihn bestätigt.'
+        sources = {p: original_read(ROOT / p) for p in checker.HANDOFF_SOURCES}
+        checker.check_handoff_sources(sources)
+        for relative, clause in clauses.items():
+            source = ROOT / relative
+            if relative.endswith('start-prompt.md'):
+                changed = sources[relative].replace('\n```\n', '\n' + clause + '\n```\n')
+                self.assertIn('Belegte Originaldeckung kann aus einem ausdrücklichen Startauftrag folgen.', changed)
+            else:
+                changed = sources[relative] + '\n' + clause
+                self.assertIn('aus einem ausdrücklich belegten Startauftrag', changed)
+            def read_text(path, *args, **kwargs):
+                return changed if Path(path) == source else original_read(path, *args, **kwargs)
+            with self.subTest(source=relative), patch.object(Path, 'read_text', read_text), contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(checker.ContractError, 'RV01 ausschließende Draft-Altregel: ' + re.escape(relative)):
+                checker.check_group(ROOT, 'workflows')
+
+    def test_m02_v3_rejects_conflicting_definition_requirements(self):
+        # RV02: keep the valid ID-only and explicit-start prose in each mutation.
+        relative = '.apm/skills/core-milestone/references/milestone-format.md'
+        source = ROOT / relative
+        original_read = Path.read_text
+        sources = {p: original_read(ROOT / p) for p in checker.HANDOFF_SOURCES}
+        checker.check_handoff_sources(sources)
+        for clause in (
+            'Den Ausführungsrahmen belegt nur die Gesamtfreigabe im Ziel.',
+            'Abhängigkeiten pinnen `id`, `version` und `definition_path`.',
+            'das Feld allein genügt.',
+        ):
+            error = 'RV02 widersprüchliche Definitionsregel: '
+            if clause == 'das Feld allein genügt.':
+                # RV03: reverse only the existing negation, retaining the start evidence.
+                self.assertIn('das Feld allein genügt nicht.', sources[relative])
+                changed = sources[relative].replace('das Feld allein genügt nicht.', clause)
+                error = 'RV03 Freigabefeld ersetzt Originalbeleg: '
+            else:
+                changed = sources[relative] + '\n' + clause
+            self.assertIn('Ein belegter ausdrücklicher Startauftrag kann den Erstplan ohne Gesamtfreigabe im Ziel decken.', changed)
+            self.assertIn('Eine ID-Abhängigkeit enthält in der Definition nur `id`.', changed)
+            def read_text(path, *args, **kwargs):
+                return changed if Path(path) == source else original_read(path, *args, **kwargs)
+            with self.subTest(clause=clause), patch.object(Path, 'read_text', read_text), contextlib.redirect_stdout(io.StringIO()), self.assertRaisesRegex(checker.ContractError, error + re.escape(relative)):
+                checker.check_group(ROOT, 'workflows')
+
+    def assert_m02_progress_source(self, path, clause):
+        sources = {p: (ROOT / p).read_text() for p in checker.GOAL_SOURCES}
+        checker.check_goal_sources(sources)
+        self.assertEqual(sources[path].count(clause), 1)
+        with self.assertRaisesRegex(checker.ContractError, 'Zielbindungsklausel fehlt'):
+            checker.check_goal_sources(dict(sources, **{path: sources[path].replace(clause, '')}))
+
+    def test_m02_v3_progress_reproducible_test_evidence(self):
+        self.assert_m02_progress_source('.apm/skills/core-shared/references/workflow-contract.md',
+            'Ein Reparaturversuch belegt fachlichen Fortschritt nur durch einen überprüfbaren Vorher-/Nachher-Vergleich, den Bezug zu einem konkreten Abnahmekriterium oder einer tragenden Annahme und reproduzierbare Evidenz')
+        data = scenario_input('m02-progress-test')
+        checker.validate_scenario(data)
+        for field in ('command', 'subject', 'observation'):
+            broken = copy.deepcopy(data)
+            broken['progress_evidence']['after'][field] = [] if field == 'command' else 'unrelated'
+            with self.subTest(field=field), self.assertRaisesRegex(checker.ContractError, 'Fortschrittsbehauptung'):
+                checker.validate_scenario(broken)
+        for paths in ([], ['../foreign.txt'], 'evidence.txt'):
+            broken = copy.deepcopy(data)
+            broken['progress_evidence']['paths'] = paths
+            with self.subTest(paths=paths), self.assertRaisesRegex(checker.ContractError, 'Fortschrittsbehauptung'):
+                checker.validate_scenario(broken)
+
+    def test_m02_v3_progress_clarifies_material_assumption(self):
+        self.assert_m02_progress_source('.apm/skills/core-execute/SKILL.md',
+            'Bewerte Fortschritt bei der Reparatur anhand überprüfbarer Vorher-/Nachher-Evidenz und ihres Bezugs zu einem konkreten Abnahmekriterium oder einer tragenden Annahme')
+        data = scenario_input('m02-progress-assumption')
+        checker.validate_scenario(data)
+        data['progress_evidence']['after']['observation'] = 'refuted'
+        checker.validate_scenario(data)  # Disproving an assumption can be genuine progress.
+        data['original_targets']['assumption'] = []
+        with self.assertRaisesRegex(checker.ContractError, 'Fortschrittsbehauptung'):
+            checker.validate_scenario(data)
+
+    def test_m02_v3_activity_without_evidence_requires_whole_path_review(self):
+        self.assert_m02_progress_source('.apm/skills/core-execute/SKILL.md',
+            'Bei wiederholter Reparatur ohne solchen Beleg nutzt das bestehende unabhängige Review zuerst den Gesamtweg gegen den Originalauftrag, bevor weitere lokale Reparatur erwogen wird')
+        data = scenario_input('m02-activity-reviewed')
+        checker.validate_scenario(data)
+        with self.assertRaisesRegex(checker.ContractError, 'Fortschrittsbehauptung'):
+            checker.validate_scenario(dict(data, goal_progress=True))
+        for change in ({'owner': 'core-execute'}, {'fresh_context': False},
+                       {'first_subject': 'last_script'}, {'original_order': 'another-order.md'}):
+            broken = copy.deepcopy(data)
+            broken['review'].update(change)
+            with self.subTest(change=change), self.assertRaisesRegex(checker.ContractError, 'bestehendes unabhängiges Review'):
+                checker.validate_scenario(broken)
+        with self.assertRaisesRegex(checker.ContractError, 'automatisches Alignment'):
+            checker.validate_scenario(dict(data, automatic_alignment=True))
     def test_raw_scenarios(self):
         cases = json.loads((ROOT / 'tests/core_scenario_cases.json').read_text())['cases']
         self.assertGreaterEqual(len(cases), 140)
@@ -569,9 +915,9 @@ class ContractTests(unittest.TestCase):
                 checker.check_setup_source(front, text + '\n' + instruction)
 
     def test_catalog_edges_are_bidirectional_and_complete(self):
-        edges = [('core-plan', 'core-review'), ('core-review', 'core-plan'), ('core-plan', 'core-execute'), ('core-execute', 'core-review'), ('core-execute', 'core-plan'), ('core-execute', 'core-milestone'), ('core-milestone', 'core-plan'), ('core-milestone', 'core-handoff')]
+        edges = [('core-plan', 'core-review'), ('core-review', 'core-plan'), ('core-milestone', 'core-review'), ('core-review', 'core-milestone'), ('core-plan', 'core-execute'), ('core-execute', 'core-review'), ('core-execute', 'core-plan'), ('core-execute', 'core-milestone'), ('core-milestone', 'core-plan'), ('core-milestone', 'core-handoff')]
         ids = ['core-plan', 'core-execute', 'core-review', 'core-brainstorm', 'core-milestone', 'core-handoff']
-        workflows = [dict(id=i, successors=[b for a, b in edges if a == i], predecessors=[a for a, b in edges if b == i], fresh_context_on_entry=i in ('core-execute', 'core-review'), input_schemas={'core-milestone': ['milestone/v1'], 'core-execute': ['text', 'plan/v1']}.get(i, []), output_schemas=['text'] if i == 'core-review' else []) for i in ids]
+        workflows = [dict(id=i, successors=[b for a, b in edges if a == i], predecessors=[a for a, b in edges if b == i], fresh_context_on_entry=i == 'core-review', input_schemas={'core-milestone': ['milestone/v1'], 'core-execute': ['text', 'plan/v1']}.get(i, []), output_schemas=['text'] if i == 'core-review' else []) for i in ids]
         catalog = dict(catalog_version=1, workflows=workflows, transitions=[dict(**{'from': a, 'to': b}, outcome='conditional') for a, b in edges], known_agent_ids=['backend-engineer'], known_tool_ids=['gortex'])
         checker.validate_catalog(catalog)
         bad = copy.deepcopy(catalog)
@@ -596,7 +942,7 @@ class ContractTests(unittest.TestCase):
             'Aufwand allein keine Rückfrage': ('Mehr Arbeitsaufwand begründet allein keine erneute Rückfrage.', 'Mehr Aufwand erfordert stets eine neue Freigabe.'),
             'unklare Wirkung stoppt': ('Materiell unklare oder ungedeckte Wirkung stoppt.', 'Ungedeckte Wirkung wird toleriert.'),
             'monetäre Kosten brauchen Zustimmung': ('Zusätzliche monetäre Kosten brauchen vorherige Zustimmung.', 'Geringe KI-Kosten sind automatisch gedeckt.'),
-            'evidenzbasierte Fortsetzung statt starrer Rundenzahl': ('Der nächste Versuch benennt neue Erkenntnis oder eine unterscheidbare prüfbare Hypothese, kleinste Prüfung, realistische Reparierbarkeit, Aufwand/Risiko/Restnutzen und sichere Abbruchbedingungen.', 'Nach der zweiten Runde stoppt der Lauf starr.'),
+            'evidenzbasierte Fortsetzung statt starrer Rundenzahl': ('Ein Reparaturversuch belegt fachlichen Fortschritt nur durch einen überprüfbaren Vorher-/Nachher-Vergleich, den Bezug zu einem konkreten Abnahmekriterium oder einer tragenden Annahme und reproduzierbare Evidenz.', 'Eine neue Fehlermeldung beweist Fortschritt; nach der zweiten Runde stoppt der Lauf starr.'),
             'Planreviewfortsetzung evidenzbasiert': ('Ohne tragfähigen Korrekturansatz folgt die Nutzerentscheidung statt weiterer blinder Korrektur.', 'Ohne Korrekturansatz läuft die Schleife weiter.'),
             'entscheidende Sicherheitsannahme': ('Benenne die entscheidende Sicherheitsannahme der Änderung.', 'Sicherheitsannahmen bleiben implizit.'),
             'indirekte Folgen jenseits Aufrufer': ('Prüfe indirekte Folgen jenseits direkter Aufrufer.', 'Nur direkte Aufrufer zählen.'),
@@ -755,6 +1101,51 @@ class ContractTests(unittest.TestCase):
         for regress in ('Wähle die höchste Etappe.', 'Jeder Plan benötigt einen Meilenstein.', 'Ein Parsefehler gilt als kein Index.', 'Eigenbau ist verboten.', 'Fehlt ein Tool, installiere es automatisch.', 'Schutzgate deaktivieren, um grün zu werden.', 'Der Zielabgleich gilt nur bei `completed`.', 'Nach jedem Taskresultat folgt ein Pflichtreview.', 'Es gibt höchstens 3 Reparaturen.', 'Ein Vorgänger-pass genügt.', 'Erlaubt sind höchstens 5 Tasks pro Plan.'):
             with self.subTest(regress=regress), self.assertRaisesRegex(checker.ContractError, 'Pflichtmilestone-Regress'):
                 checker.check_goal_sources(dict(sources, **{path: sources[path] + '\n' + regress}))
+
+    def test_draft_review_and_evidenced_plan_review_clauses(self):
+        # G07/M01 T01: each bounded clause is necessary; widening dispatch, evidence or approval fails.
+        sources = {p: (ROOT / p).read_text(encoding='utf-8') for p in checker.DRAFT_REVIEW_SOURCES}
+        checker.check_draft_review_sources(sources)
+        for path, patterns in checker.DRAFT_REVIEW_SOURCES.items():
+            for pattern in patterns:
+                mutated, count = re.subn(pattern, '', sources[path], count=1)
+                self.assertEqual(count, 1, (path, pattern))
+                with self.subTest(path=path, clause=pattern), self.assertRaisesRegex(checker.ContractError, 'Entwurfsprüfungsklausel fehlt'):
+                    checker.check_draft_review_sources(dict(sources, **{path: mutated}))
+        path = '.apm/skills/core-milestone/SKILL.md'
+        for regress in ('core-milestone darf dafür einen backend-engineer beauftragen.', 'Das Entwurfsreview bestätigt den Entwurf.', 'Eine Sitzungs-ID genügt als Nachweis.', 'Fehlende Frischkontextfähigkeit gilt als pass.', 'Jeder Wiedereinstieg startet ein neues Entwurfsreview.'):
+            with self.subTest(regress=regress), self.assertRaisesRegex(checker.ContractError, 'Entwurfsprüfung aufgeweicht'):
+                checker.check_draft_review_sources(dict(sources, **{path: sources[path] + '\n' + regress}))
+        path = '.apm/skills/core-shared/references/artifact-contract.md'
+        legacy = sources[path].replace('Historische Designreferenz, keine aktuelle Quelle', 'Systemdesign des Pakets')
+        with self.assertRaisesRegex(checker.ContractError, 'Entwurfsprüfung aufgeweicht'):
+            checker.check_draft_review_sources(dict(sources, **{path: legacy}))
+        # The catalog must keep the milestone <-> review draft-review edge.
+        catalog = checker.load_yaml((ROOT / '.apm/skills/core-shared/assets/workflow-catalog.yaml').read_text(encoding='utf-8'))
+        checker.validate_catalog(catalog)
+        broken = dict(catalog, transitions=[t for t in catalog['transitions'] if t.get('outcome') != 'draft_review_requested'])
+        with self.assertRaisesRegex(checker.ContractError, 'Entwurfsprüfungsübergang fehlt'):
+            checker.validate_catalog(broken)
+
+    def test_alignment_only_on_explicit_request_clauses(self):
+        # G07/M01 T02: each alignment clause is necessary; automatic triggers, mutation or follow-up fail.
+        sources = {p: (ROOT / p).read_text(encoding='utf-8') for p in checker.ALIGNMENT_SOURCES}
+        checker.check_alignment_sources(sources)
+        for path, patterns in checker.ALIGNMENT_SOURCES.items():
+            for pattern in patterns:
+                mutated, count = re.subn(pattern, '', sources[path], count=1)
+                self.assertEqual(count, 1, (path, pattern))
+                with self.subTest(path=path, clause=pattern), self.assertRaisesRegex(checker.ContractError, 'Alignmentklausel fehlt'):
+                    checker.check_alignment_sources(dict(sources, **{path: mutated}))
+        path = '.apm/skills/core-review/SKILL.md'
+        for regress in ('Das Alignment läuft automatisch nach jedem Review-pass.', 'Das Alignment setzt den Planstatus.', 'Das Alignment übergibt an core-execute.', 'Es gibt mehrere Alignment-Empfehlungen.'):
+            with self.subTest(regress=regress), self.assertRaisesRegex(checker.ContractError, 'Alignment aufgeweicht'):
+                checker.check_alignment_sources(dict(sources, **{path: sources[path] + '\n' + regress}))
+        catalog = checker.load_yaml((ROOT / '.apm/skills/core-shared/assets/workflow-catalog.yaml').read_text(encoding='utf-8'))
+        checker.validate_catalog(catalog)
+        auto = dict(catalog, transitions=[*catalog['transitions'], {'from': 'core-execute', 'outcome': 'alignment_requested', 'to': 'core-review'}])
+        with self.assertRaisesRegex(checker.ContractError, 'automatischer Alignmentübergang'):
+            checker.validate_catalog(auto)
 
     def test_goal_index_yaml_and_json_spelling_are_equal(self):
         # The existing parser reads JSON spelling as YAML; no text-pattern index reading.
@@ -1521,7 +1912,7 @@ class ContractTests(unittest.TestCase):
         original_read = Path.read_text
         mutations = (
             ('shared', '.apm/skills/core-shared/references/workflow-contract.md', r'- Mehr Arbeitsaufwand[^\n]*', 'Aufwand allein keine Rückfrage'),
-            ('shared', '.apm/skills/core-shared/references/workflow-contract.md', r'Der nächste Versuch benennt neue Erkenntnis[^\n]*', 'evidenzbasierte Fortsetzung statt starrer Rundenzahl'),
+            ('shared', '.apm/skills/core-shared/references/workflow-contract.md', r'Ein Reparaturversuch belegt fachlichen Fortschritt[^\n]*', 'evidenzbasierte Fortsetzung statt starrer Rundenzahl'),
             ('shared', '.apm/skills/core-shared/references/workflow-contract.md', r'- \*\*Entscheidende Sicherheitsannahmen:\*\*[^\n]*', 'entscheidende Sicherheitsannahme'),
             ('shared', '.apm/skills/core-shared/references/workflow-contract.md', r'- Delegierte Sandbox- und Testbedienung[^\n]*', 'delegierte Testbedienung beim Agenten'),
             ('workflows', '.apm/skills/core-execute/SKILL.md', r'- Starte die nächste automatische `execute ↔ review`-Reparatur[^\n]*', 'evidenzbasierte Review-Reparatur'),

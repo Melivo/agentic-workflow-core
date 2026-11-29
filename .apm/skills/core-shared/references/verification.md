@@ -56,6 +56,21 @@ Tests, Hooks oder Validierungen dürfen nicht deaktiviert, übersprungen oder ab
 
 Findings verwenden `review/v1` und die Schweregrade `blocking | high | medium | low`. Eine materielle Änderung von Ziel, Scope, Architektur oder Akzeptanz geht zu `core-plan`; sie wird nicht als normale Reparatur eingeordnet. Die Fortsetzung automatischer `execute ↔ review`-Korrekturrunden folgt der [evidenzbasierten Fortsetzung von Versuchen](workflow-contract.md#evidenzbasierte-fortsetzung-von-versuchen); ohne tragfähigen Ansatz stoppt der Lauf mit sichtbaren verbleibenden Findings.
 
+## Arbeitsstand und Wiederverwendung
+
+Ein Pass bindet die tatsächlich geprüfte Revision einschließlich getrenntem
+HEAD-, Index- und Arbeitsbaumstand sowie nicht ignorierten unversionierten
+Inhalten. Vor Produktmutation wird der Ausgang erhoben; Resume vergleicht
+Ausgang und letzten belegten Run-Stand mit dem aktuellen Manifest.
+Nicht eindeutig zugeordnete Fremddrift stoppt. Prüfe denselben Fingerprint
+unabhängig vor und nach dem Abschlussreview und vor Wiederverwendung.
+Bei Drift sind betroffene Checks und Review-pass neu zu erheben;
+nicht zuverlässig beobachtbare Zustände ergeben kein Pass.
+Der Skriptvertrag in `../AGENTS.md` definiert
+die Read-only-Erhebung; ein gleichwertiger Nachweis bleibt zulässig.
+Der Manifestpin folgt dem [Artefaktvertrag](artifact-contract.md#git-belege-im-bestehenden-run);
+ein altes Review ohne Pin ist nur historisch.
+
 ## Blockierte Paketfreigabeprüfungen
 
 `apm compile --validate`, APM-Preview, `apm install --dry-run` und Scratch-Installationen gehören nur dann zu einem aktuell ausführbaren Pflichtcheck, wenn der bestätigte Plan und die Benutzerautorisierung dies erlauben. Andernfalls werden sie mit Grund als `blocked` dokumentiert und nicht ausgeführt.

@@ -55,6 +55,21 @@ goal_completion_refs: []
 - Im Plan müssen Ziel, Index, ID, Version und Definitionspfad eindeutig gepinnt sein. Der Run verweist auf genau diesen Plan. Start/Resume prüft Auswahl und Planbindung neu; materielle Änderung bedeutet Planentscheidung, nicht Änderung des bestätigten Plans.
 - Zusätzliche Felder für duplizierte Task-/Runzustände, Findings, kopierte Checkausgaben oder Ereignisjournale sind nicht zulässig. Laufblocker werden aus Originalruns gelesen. Übersichtszustände sind aus Auswahl und aktuell gültigen Nachweisen abgeleitet, nicht zusätzlich gespeichert.
 
+## Neustart, Resume und ID-Abhängigkeiten
+
+Ein ausdrücklicher Startauftrag für eine benannte M-ID löst für dasselbe Ziel die höchste vorhandene Definitionsversion neu auf. Prüfe alle Definitionsdateien dieser ID numerisch nach positiver Ganzzahl, nicht lexikografisch; Definitionen anderer Ziele zählen nicht. Ein veralteter Indexeintrag verhindert diesen Neustart nicht. Die höchste Version muss vollständig gültig sein und zum Ziel gehören; ist sie ungültig, stoppt der Start ohne Rückfall auf eine niedrigere Version. Eine Dateinamenskonvention oder ein Freigabefeld allein belegt weder die Bestätigung des Inhalts noch den Nutzerauftrag zu seiner Anlage. Für Resume gilt das Gegenteil der Neuauflösung: Der bestehende Plan und Run bleiben exakt gebunden; eine neuere Definitionsversion wechselt den laufenden Run nicht.
+
+Bei einer neu angelegten ID-Abhängigkeit wird zum Start die höchste gültige Version im selben Ziel ermittelt und exakt gegen ihren Abschlussnachweis geprüft. Der gestartete Plan pinnt diese Versionsnummer und den Definitionspfad. Ein Abschluss nur einer älteren Version genügt nicht. Bereits bestätigte feste Versionsverweise bleiben unverändert und werden nicht dynamisch aufgelöst.
+
+Konkrete Fälle:
+- Index M02-v1, gültige M02-v2, neuer Start: M02-v2 ohne Auswahlfrage.
+- Offener Run M02-v1, vorhandene M02-v2: Wiederaufnahme von M02-v1.
+- Höchste Fassung M02-v2 ungültig: Stopp ohne Rückfall auf M02-v1.
+- M02-v9 und M02-v10 im selben Ziel, M02-v11 in fremdem Ziel: M02-v10.
+- Nur selbst gesetztes Freigabefeld ohne Nutzerauftrag zur Definitionsanlage: kein Start.
+- ID-Abhängigkeit M02, alte Indexauswahl v1, M02-v2 abgeschlossen: Start mit Bindung an M02-v2.
+- ID-Abhängigkeit M02, nur M02-v1 abgeschlossen: kein Start bei höchster M02-v2.
+
 ## Abschluss- und Gesamtzielnachweise
 
 `completion_refs` gehört zur ID-Version seines Eintrags. Jeder Verweis pinnt `version`, `definition_path`, nicht leere `acceptance_ids` sowie exakte `plan_path`, `run_path`, `review_path` und nicht leere `evidence_paths`. Alle Kriterien müssen zur gepinnten Definition gehören; gemeinsam müssen gültige Abschlussverweise deren sämtliche Kriterien abdecken. Originalplan, Run, Review und Task-/Checkevidenz müssen nachweisbar zusammengehören und erhalten bleiben.
@@ -74,7 +89,7 @@ Bei laufendem Run zuerst einen sicheren Haltepunkt durch Execute herstellen. Aus
 ## Schreibreihenfolge, Konkurrenz und Wiederaufnahme
 
 1. Lade vor jeder Mutation Ziel, Definitionsversionen und Index neu. Prüfe exakte IDs/Pfade, vorhandene Bestätigungen und den versionsgebundenen Abhängigkeitsgraphen; fehlende/widersprüchliche Eingaben blockieren.
-2. Notiere die geprüfte Ausgangsfassung des Index einschließlich revision und Inhaltsvergleich. Ein Zähler allein erkennt keine fremden Änderungen; prüfe auch den Inhalt und nutze eine bedingte atomare Schreiboperation gegen diese Ausgangsfassung. Kann die verwendete Operation diesen Schutz nicht gewährleisten, stoppe statt Konkurrenzsicherheit zu behaupten.
+2. Notiere die geprüfte Ausgangsfassung des Index einschließlich revision und Inhaltsvergleich. Ein Zähler allein erkennt keine fremden Änderungen; prüfe auch den Inhalt und nutze eine bedingte atomare Schreiboperation gegen diese Ausgangsfassung. Kann die verwendete Operation diesen Schutz nicht gewährleisten, stoppe statt Konkurrenzsicherheit zu behaupten. Diese Operation ist ausschließlich [`scripts/write_index.py`](../scripts/write_index.py) für jede Indexmutation, auch Neuanlage, Auswahl, Aktivierung, Plan-/Run-Bindung und Abschluss: `snapshot` liefert den SHA-256 der vollständigen Ausgangsbytes, `write` liest die neuen Bytes von stdin und verlangt `--expected-sha256` oder bei Neuanlage `--expect-absent`. Unter einer stabilen, nie gelöschten Sperrdatei je exaktem Index vergleicht er, prüft per Zeilenmuster nur die Metadaten `schema` und `revision` +1 (Neuanlage 1) und ersetzt atomar aus demselben Verzeichnis. Er gilt nur auf Linux mit lokalem ext2/3/4-, XFS-, Btrfs-, tmpfs- oder F2FS-Dateisystem und schützt nur gegen Schreiber desselben Wegs. Symlinks, Hardlinks, Pfadaliase, fremde Plattformen oder Dateisysteme, belegte Sperre (begrenzte Wartezeit) und Abweichung brechen ohne Schreiben ab; Exitcode 3 heißt neu lesen, 6 unklares Ergebnis. Er validiert kein vollständiges YAML; Form- und Referenzprüfung nach diesem Format erfolgt vorher durch Core. Abweichende Schreibweisen der Metadaten, etwa gequotet oder mehrfach, lehnt er ohne Schreiben ab. Alte und neue Indexbytes über 1 MiB lehnt er bei `snapshot` und `write` ohne Hash und ohne Trunkierung ab. Kein direktes Editieren und kein generischer Rückfall.
 3. Schreibe ausschließlich bestätigte neue Ziele/Definitionen an freie Pfade mit Nicht-Überschreiben-Guard. Prüfe Inhalte, Namensbezüge und alle benötigten Referenzen, bevor der Index sie auswählt.
 4. Aktualisiere den Index zuletzt, atomar und nur bei unveränderter geprüfter Ausgangsfassung; erhöhe revision um eins. Bearbeite nur bestätigte Auswahl/Freigabe oder belegte Referenzverknüpfungen. Eine Nachweisaktualisierung autorisiert keine neue Etappe.
 5. Bei Schreib-/Prüffehler stoppe. Bereits geschriebene neue Dateien bleiben unreferenzierte Teilresultate, keine freigegebene Version. Nicht automatisch auswählen, löschen, umbenennen oder fremde Änderungen zurückrollen. Bei unklarem Index-Schreibergebnis zuerst neu lesen, niemals blind erneut schreiben.

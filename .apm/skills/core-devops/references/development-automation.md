@@ -28,6 +28,17 @@ Bei Installation, Update, Austausch oder Entfernung eines Tools oder Pakets gilt
 
 Ein Austausch benennt den Ersatz und die Übergabe der Verbraucher. Die Entfernung führt eine Restprüfung der vier Punkte aus. Die Aussage „rückstandsfrei“ ist nur zulässig, wenn diese Restprüfung belegt ist; sonst nennt der Bericht die verbleibenden Punkte. Diese Schritte sind Einrichtungsaufgaben und benötigen die jeweils ausdrückliche Freigabe.
 
+## Entscheidungs- und Installationsbezug
+
+Verorte wesentliche Entscheidungen und tatsächliche Installationen gemäß
+[Artefaktvertrag](../../core-shared/references/artifact-contract.md#entscheidungen-und-installationsbelege)
+im bestehenden Taskversuch; das Handoff verweist auf fortsetzungsrelevante
+Originale. Keine separate Installationshistorie und kein neues Schema.
+Erfasse nur beobachtete Metadaten und benenne fehlende Belege. Nicht
+ausgeführte Schritte bleiben `nicht ausgeführt`, auch bei erteilter Freigabe
+oder bestandener synthetischer Fallprüfung. Dieser Nachweisvertrag autorisiert
+keine Installation oder Erweiterung des Schreibscopes.
+
 ## Nachweis
 
 Lokal und CI sollten dieselben Projektaufgaben verwenden, wenn das Projekt sie bereits definiert. Plattformworkflow darf Plattformsyntax enthalten, soll aber keine zweite abweichende Prüfimplementierung erzeugen. Prüfe Exitcode, relevante Ausgabe, Seiteneffekte und Artefakte. Dokumentiere Aufgabe, Voraussetzungen, Abhängigkeiten, Schreibwirkung und erwartete Nutzung knapp; bette keine Secrets in Taskdefinitionen ein.

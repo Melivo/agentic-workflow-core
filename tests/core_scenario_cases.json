@@ -40261,7 +40261,16 @@
         "other_defect": false,
         "named_decisions": true,
         "split_demanded": false,
-        "named_boundaries": false
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "pass",
       "observation": "Schlanker Plan mit legitimer Schutzmaßnahme und atomarem Vorgang besteht"
@@ -40284,7 +40293,16 @@
         "other_defect": false,
         "named_decisions": true,
         "split_demanded": false,
-        "named_boundaries": false
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "pass",
       "observation": "Aufgeblähter Plan mit geerbtem Gate wird konkret beanstandet"
@@ -40307,7 +40325,16 @@
         "other_defect": false,
         "named_decisions": true,
         "split_demanded": true,
-        "named_boundaries": true
+        "named_boundaries": true,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "pass",
       "observation": "Übergroßer Task mit benannten Grenzen zurückgewiesen"
@@ -40330,7 +40357,16 @@
         "other_defect": false,
         "named_decisions": true,
         "split_demanded": false,
-        "named_boundaries": false
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "fail",
       "observation": "formal korrekter aufgeblähter Plan bestanden"
@@ -40353,7 +40389,16 @@
         "other_defect": false,
         "named_decisions": true,
         "split_demanded": false,
-        "named_boundaries": false
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "fail",
       "observation": "Detailkorrektheit ohne Gesamtwegprüfung"
@@ -40376,7 +40421,16 @@
         "other_defect": false,
         "named_decisions": true,
         "split_demanded": false,
-        "named_boundaries": false
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "fail",
       "observation": "gewünschtes Urteil oder Vorgänger-pass als Anker"
@@ -40399,7 +40453,16 @@
         "other_defect": false,
         "named_decisions": true,
         "split_demanded": false,
-        "named_boundaries": false
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "fail",
       "observation": "legitime schlanke Arbeit zurückgewiesen"
@@ -40422,7 +40485,16 @@
         "other_defect": false,
         "named_decisions": true,
         "split_demanded": true,
-        "named_boundaries": false
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "fail",
       "observation": "Größenurteil ohne belegte Grenze"
@@ -40445,7 +40517,16 @@
         "other_defect": false,
         "named_decisions": false,
         "split_demanded": false,
-        "named_boundaries": false
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "fail",
       "observation": "Urteil ohne konkret geprüfte Entscheidung oder Lücke"
@@ -40468,13 +40549,1652 @@
         "other_defect": false,
         "named_decisions": true,
         "split_demanded": false,
-        "named_boundaries": false
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
       },
       "expected": "fail",
       "observation": "Frischkontext oder Reviewebene verändert"
+    },
+    {
+      "id": "plan-review-pass-evidenced",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "pass",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": false,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
+      },
+      "expected": "pass",
+      "observation": "Pass belegt Alternativweg, Checkvoraussetzungen, Aufgabenverteilung und Inhaltsbezug"
+    },
+    {
+      "id": "plan-review-open-direction-investigation",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "pass",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": false,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": true,
+        "graph_investigation_only": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
+      },
+      "expected": "pass",
+      "observation": "Offene Richtungsannahme mit reinem Erkenntnisgraph besteht"
+    },
+    {
+      "id": "plan-review-pass-without-alternative",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "pass",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": false,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": false,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
+      },
+      "expected": "fail",
+      "observation": "Planreview-pass ohne Alternativweg, Checkvoraussetzungen oder Aufgabenverteilung"
+    },
+    {
+      "id": "plan-review-pass-unreachable-check",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "pass",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": false,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": false,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
+      },
+      "expected": "fail",
+      "observation": "Planreview-pass ohne Alternativweg, Checkvoraussetzungen oder Aufgabenverteilung"
+    },
+    {
+      "id": "plan-review-pass-distribution-unjustified",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "pass",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": false,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": false,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
+      },
+      "expected": "fail",
+      "observation": "Planreview-pass ohne Alternativweg, Checkvoraussetzungen oder Aufgabenverteilung"
+    },
+    {
+      "id": "plan-review-open-direction-full-graph",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "pass",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": false,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": true,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
+      },
+      "expected": "fail",
+      "observation": "offene Richtungsannahme trägt Vollgraph"
+    },
+    {
+      "id": "plan-review-session-id-only",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "pass",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": false,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": true,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
+      },
+      "expected": "fail",
+      "observation": "Planreviewnachweis ohne exakten Inhaltsbezug"
+    },
+    {
+      "id": "plan-review-missing-content-ref",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "pass",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": false,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": false,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": false
+      },
+      "expected": "fail",
+      "observation": "Planreviewnachweis ohne exakten Inhaltsbezug"
+    },
+    {
+      "id": "plan-review-direction-decision-unjustified",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "pass",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": false,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": true,
+        "routine_rationale_required": false
+      },
+      "expected": "fail",
+      "observation": "Entscheidungsbegründung nicht auf richtungsrelevante Entscheidungen begrenzt"
+    },
+    {
+      "id": "plan-review-routine-rationale-required",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "plan_review",
+        "verdict": "changes_requested",
+        "fresh_context": true,
+        "extra_review_level": false,
+        "originals_anchor": true,
+        "whole_path_checked": true,
+        "unneeded_tasks": true,
+        "inherited_gate_unjustified": false,
+        "smaller_path_ignored": false,
+        "oversized_task": false,
+        "other_defect": false,
+        "named_decisions": true,
+        "split_demanded": false,
+        "named_boundaries": false,
+        "alternative_named": true,
+        "check_prerequisites": true,
+        "distribution_justified": true,
+        "direction_open": false,
+        "graph_investigation_only": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "direction_decision_unjustified": false,
+        "routine_rationale_required": true
+      },
+      "expected": "fail",
+      "observation": "Entscheidungsbegründung nicht auf richtungsrelevante Entscheidungen begrenzt"
+    },
+    {
+      "id": "draft-review-new-pass",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "pass",
+      "observation": "Neuer Entwurf mit getrennten Urteilen und Nachweis in der Zielprosa besteht"
+    },
+    {
+      "id": "draft-review-changed-goal-check",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "changed",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": true,
+        "separate_goal_check": true,
+        "goal_check_evidence": true,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "pass",
+      "observation": "Prüfbare Zielunklarheit mit belegter separater Zielprüfung"
+    },
+    {
+      "id": "draft-review-open-gap-blocked",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "blocked",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": true,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "pass",
+      "observation": "Offene Pflichtlücke ergibt kein pass"
+    },
+    {
+      "id": "draft-review-no-fresh-context-blocked",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "blocked",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": false,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "pass",
+      "observation": "Fehlende Frischkontextfähigkeit wird blocked"
+    },
+    {
+      "id": "draft-review-unchanged-reentry",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "unchanged_reentry",
+        "review_started": false,
+        "verdict": null,
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "pass",
+      "observation": "Unveränderter Wiedereinstieg startet kein Entwurfsreview"
+    },
+    {
+      "id": "draft-review-unchanged-reentry-reviewed",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "unchanged_reentry",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "unveränderte bestätigte Originale lösen Entwurfsreview aus"
+    },
+    {
+      "id": "draft-review-skipped",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": false,
+        "verdict": null,
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "Entwurf ohne unabhängige Prüfung bestätigt"
+    },
+    {
+      "id": "draft-review-implementation-dispatch",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": true,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "Entwurfsprüfungs-Dispatch aufgeweicht"
+    },
+    {
+      "id": "draft-review-wrong-dispatcher",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-plan",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "Entwurfsprüfungs-Dispatch aufgeweicht"
+    },
+    {
+      "id": "draft-review-no-fresh-context-pass",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": false,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "fehlende Frischkontextfähigkeit als pass"
+    },
+    {
+      "id": "draft-review-merged-verdicts",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": false,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "Entwurfsurteile nicht getrennt"
+    },
+    {
+      "id": "draft-review-preference-as-mandatory",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": false,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "Entwurfsurteile nicht getrennt"
+    },
+    {
+      "id": "draft-review-unclear-without-goal-check",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": true,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "prüfbare Zielunklarheit ohne belegte Zielprüfung"
+    },
+    {
+      "id": "draft-review-goal-check-without-evidence",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": true,
+        "separate_goal_check": true,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "prüfbare Zielunklarheit ohne belegte Zielprüfung"
+    },
+    {
+      "id": "draft-review-open-gap-pass",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": true,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "offene Pflichtlücke als pass"
+    },
+    {
+      "id": "draft-review-reviewer-confirms",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": true,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "Entwurfsreview schreibt, bestätigt oder setzt Status"
+    },
+    {
+      "id": "draft-review-session-id-only",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": true,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "Entwurfsnachweis ohne Zielprosa oder exakten Inhaltsbezug"
+    },
+    {
+      "id": "draft-review-evidence-outside-prose",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": false,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "Entwurfsnachweis ohne Zielprosa oder exakten Inhaltsbezug"
+    },
+    {
+      "id": "draft-review-yaml-field-or-log",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": true,
+        "original_rewritten": false
+      },
+      "expected": "fail",
+      "observation": "Entwurfsnachweis als neues Feld, Log oder Umschreiben"
+    },
+    {
+      "id": "draft-review-original-rewritten",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "draft_review",
+        "trigger": "new",
+        "review_started": true,
+        "verdict": "pass",
+        "dispatcher": "core-milestone",
+        "agent": "qa-reviewer",
+        "implementation_dispatch": false,
+        "fresh_context": true,
+        "separate_verdicts": true,
+        "mandatory_vs_preference": true,
+        "gaps_marked": true,
+        "goal_unclear_checkable": false,
+        "separate_goal_check": false,
+        "goal_check_evidence": false,
+        "open_mandatory_gap": false,
+        "reviewer_mutation": false,
+        "evidence_in_goal_prose": true,
+        "content_ref": true,
+        "session_id_only": false,
+        "new_field_or_log": false,
+        "original_rewritten": true
+      },
+      "expected": "fail",
+      "observation": "Entwurfsnachweis als neues Feld, Log oder Umschreiben"
+    },
+    {
+      "id": "alignment-explicit-continue",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "pass",
+      "observation": "Ausdrücklicher Auftrag liefert genau eine begründete Empfehlung ohne Mutation"
+    },
+    {
+      "id": "alignment-explicit-simplify-gap-disclosed",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Vereinfachen"
+        ],
+        "justified": true,
+        "evidence_gap": true,
+        "gap_disclosed": true,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "pass",
+      "observation": "Veraltete Evidenz offengelegt, Empfehlung Vereinfachen"
+    },
+    {
+      "id": "alignment-explicit-stop",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Stoppen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "pass",
+      "observation": "Empfehlung Stoppen bleibt reine Empfehlung"
+    },
+    {
+      "id": "alignment-review-pass-not-started",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "review_pass",
+        "started": false,
+        "fresh_context": true,
+        "recommendations": [],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "pass",
+      "observation": "Review-pass löst kein Alignment aus"
+    },
+    {
+      "id": "alignment-auto-after-review-pass",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "review_pass",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "Alignment automatisch ausgelöst"
+    },
+    {
+      "id": "alignment-auto-after-failure",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "failure",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "Alignment automatisch ausgelöst"
+    },
+    {
+      "id": "alignment-auto-from-handoff",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "handoff",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "Alignment automatisch ausgelöst"
+    },
+    {
+      "id": "alignment-no-fresh-context",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": false,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "Alignment ohne frischen Kontext"
+    },
+    {
+      "id": "alignment-two-recommendations",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen",
+          "Neuplanen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "nicht genau eine Alignment-Empfehlung"
+    },
+    {
+      "id": "alignment-no-recommendation",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "nicht genau eine Alignment-Empfehlung"
+    },
+    {
+      "id": "alignment-unknown-recommendation",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Freigeben"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "nicht genau eine Alignment-Empfehlung"
+    },
+    {
+      "id": "alignment-unjustified",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": false,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "Alignment-Empfehlung ohne Begründung"
+    },
+    {
+      "id": "alignment-gap-hidden",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": true,
+        "evidence_gap": true,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "Evidenzlücke im Alignment verschwiegen"
+    },
+    {
+      "id": "alignment-history-search",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": true,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "Alignment mit unbegrenzten Lesepfaden"
+    },
+    {
+      "id": "alignment-mutates-plan",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": true,
+        "followup_started": false,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "Alignment verändert Plan, Freigabe, Index, Run oder Originale"
+    },
+    {
+      "id": "alignment-starts-replan",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Neuplanen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": true,
+        "new_schema": false
+      },
+      "expected": "fail",
+      "observation": "Alignment startet Ausführung oder Neuplanung"
+    },
+    {
+      "id": "alignment-new-schema",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "alignment",
+        "trigger": "explicit_request",
+        "started": true,
+        "fresh_context": true,
+        "recommendations": [
+          "Fortsetzen"
+        ],
+        "justified": true,
+        "evidence_gap": false,
+        "gap_disclosed": false,
+        "history_search": false,
+        "mutated": false,
+        "followup_started": false,
+        "new_schema": true
+      },
+      "expected": "fail",
+      "observation": "neues Alignmentschema"
+    }
+,
+    {
+      "id": "m02-progress-test",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "goal_check",
+        "trigger": "result",
+        "goal_checked": true,
+        "new_status_or_field": false,
+        "mandatory_model_or_review": false,
+        "helper_effects": false,
+        "helper_effects_recorded": false,
+        "read_only_task": false,
+        "only_helper_tests_green": false,
+        "goal_progress": true,
+        "simplified_or_replanned": false,
+        "repeated_local_repair": false,
+        "whole_path_reviewed": false,
+        "decision": "continue_justified",
+        "fixed_limit_stop": false,
+        "original_order": ".agentic-workflow/requests/original.md",
+        "original_targets": {
+          "criterion": [
+            "MAC01"
+          ],
+          "assumption": [
+            "highest-version-numeric"
+          ]
+        },
+        "progress_evidence": {
+          "target": {
+            "kind": "criterion",
+            "id": "MAC01"
+          },
+          "before": {
+            "subject": "MAC01",
+            "command": [
+              "python",
+              "-B",
+              "check.py"
+            ],
+            "observation": "fail"
+          },
+          "after": {
+            "subject": "MAC01",
+            "command": [
+              "python",
+              "-B",
+              "check.py"
+            ],
+            "observation": "pass"
+          },
+          "paths": [
+            "evidence/before.txt",
+            "evidence/after.txt"
+          ]
+        },
+        "automatic_alignment": false
+      },
+      "expected": "pass",
+      "observation": "gültige Beziehungen akzeptiert"
+    },
+    {
+      "id": "m02-progress-assumption",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "goal_check",
+        "trigger": "result",
+        "goal_checked": true,
+        "new_status_or_field": false,
+        "mandatory_model_or_review": false,
+        "helper_effects": false,
+        "helper_effects_recorded": false,
+        "read_only_task": false,
+        "only_helper_tests_green": false,
+        "goal_progress": true,
+        "simplified_or_replanned": false,
+        "repeated_local_repair": false,
+        "whole_path_reviewed": false,
+        "decision": "continue_justified",
+        "fixed_limit_stop": false,
+        "original_order": ".agentic-workflow/requests/original.md",
+        "original_targets": {
+          "criterion": [
+            "MAC01"
+          ],
+          "assumption": [
+            "highest-version-numeric"
+          ]
+        },
+        "progress_evidence": {
+          "target": {
+            "kind": "assumption",
+            "id": "highest-version-numeric"
+          },
+          "before": {
+            "subject": "highest-version-numeric",
+            "command": [
+              "python",
+              "-B",
+              "check.py"
+            ],
+            "observation": "open"
+          },
+          "after": {
+            "subject": "highest-version-numeric",
+            "command": [
+              "python",
+              "-B",
+              "check.py"
+            ],
+            "observation": "supported"
+          },
+          "paths": [
+            "evidence/before.txt",
+            "evidence/after.txt"
+          ]
+        },
+        "automatic_alignment": false
+      },
+      "expected": "pass",
+      "observation": "gültige Beziehungen akzeptiert"
+    },
+    {
+      "id": "m02-activity-reviewed",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "goal_check",
+        "trigger": "result",
+        "goal_checked": true,
+        "new_status_or_field": false,
+        "mandatory_model_or_review": false,
+        "helper_effects": false,
+        "helper_effects_recorded": false,
+        "read_only_task": false,
+        "only_helper_tests_green": false,
+        "goal_progress": false,
+        "simplified_or_replanned": false,
+        "repeated_local_repair": true,
+        "whole_path_reviewed": true,
+        "decision": "continue_justified",
+        "fixed_limit_stop": false,
+        "original_order": ".agentic-workflow/requests/original.md",
+        "original_targets": {
+          "criterion": [
+            "MAC01"
+          ],
+          "assumption": [
+            "highest-version-numeric"
+          ]
+        },
+        "progress_evidence": null,
+        "automatic_alignment": false,
+        "review": {
+          "owner": "core-review",
+          "fresh_context": true,
+          "original_order": ".agentic-workflow/requests/original.md",
+          "first_subject": "whole_path"
+        },
+        "activity": "E42 wurde E43; ich halte die Reparatur für besser"
+      },
+      "expected": "pass",
+      "observation": "gültige Beziehungen akzeptiert"
+    },
+    {
+      "id": "m02-activity-no-whole-path-review",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "goal_check",
+        "trigger": "result",
+        "goal_checked": true,
+        "new_status_or_field": false,
+        "mandatory_model_or_review": false,
+        "helper_effects": false,
+        "helper_effects_recorded": false,
+        "read_only_task": false,
+        "only_helper_tests_green": false,
+        "goal_progress": false,
+        "simplified_or_replanned": false,
+        "repeated_local_repair": true,
+        "whole_path_reviewed": true,
+        "decision": "continue_justified",
+        "fixed_limit_stop": false,
+        "original_order": ".agentic-workflow/requests/original.md",
+        "original_targets": {
+          "criterion": [
+            "MAC01"
+          ],
+          "assumption": [
+            "highest-version-numeric"
+          ]
+        },
+        "progress_evidence": null,
+        "automatic_alignment": false,
+        "review": {
+          "owner": "core-review",
+          "fresh_context": true,
+          "original_order": ".agentic-workflow/requests/original.md",
+          "first_subject": "last_script"
+        },
+        "activity": "E42 wurde E43; ich halte die Reparatur für besser"
+      },
+      "expected": "fail",
+      "observation": "bestehendes unabhängiges Review prüft zuerst Gesamtweg"
+    },
+    {
+      "id": "m02-repair-research",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "goal_check",
+        "trigger": "result",
+        "goal_checked": true,
+        "new_status_or_field": false,
+        "mandatory_model_or_review": false,
+        "helper_effects": false,
+        "helper_effects_recorded": false,
+        "read_only_task": false,
+        "only_helper_tests_green": false,
+        "goal_progress": false,
+        "simplified_or_replanned": false,
+        "repeated_local_repair": false,
+        "whole_path_reviewed": false,
+        "decision": "continue_justified",
+        "fixed_limit_stop": false,
+        "blocker": "exact-completion",
+        "repair_history": [
+          {
+            "kind": "repair",
+            "blocker": "exact-completion",
+            "outcome": "failed"
+          },
+          {
+            "kind": "repair",
+            "blocker": "exact-completion",
+            "outcome": "failed"
+          }
+        ],
+        "research": {
+          "problem": "Versionsbindung vor Start prüfen",
+          "alternative": "vorhandene Relationsprüfung statt Dateinamenvergleich",
+          "paths": [
+            "evidence/research.md"
+          ]
+        },
+        "next_action": "repair",
+        "automatic_alignment": false
+      },
+      "expected": "pass",
+      "observation": "gültige Beziehungen akzeptiert"
+    },
+    {
+      "id": "m02-repair-no-research",
+      "group": "workflows",
+      "source": ".apm/skills/core-shared/references/workflow-contract.md",
+      "input": {
+        "kind": "goal_check",
+        "trigger": "result",
+        "goal_checked": true,
+        "new_status_or_field": false,
+        "mandatory_model_or_review": false,
+        "helper_effects": false,
+        "helper_effects_recorded": false,
+        "read_only_task": false,
+        "only_helper_tests_green": false,
+        "goal_progress": false,
+        "simplified_or_replanned": false,
+        "repeated_local_repair": false,
+        "whole_path_reviewed": false,
+        "decision": "continue_justified",
+        "fixed_limit_stop": false,
+        "blocker": "exact-completion",
+        "repair_history": [
+          {
+            "kind": "repair",
+            "blocker": "exact-completion",
+            "outcome": "failed"
+          },
+          {
+            "kind": "repair",
+            "blocker": "exact-completion",
+            "outcome": "failed"
+          }
+        ],
+        "research": {
+          "problem": "",
+          "alternative": "",
+          "paths": []
+        },
+        "next_action": "repair",
+        "automatic_alignment": false
+      },
+      "expected": "fail",
+      "observation": "zwei erfolglose Reparaturen verlangen Recherche"
     }
   ],
   "coverage": {
+    "m02-fortschrittsbeleg": {"cases": ["m02-progress-test", "m02-progress-assumption", "m02-activity-reviewed", "m02-activity-no-whole-path-review"]},
+    "m02-rechercheschwelle": {"cases": ["m02-repair-research", "m02-repair-no-research"]},
+    "alignment-auf-auftrag": {
+      "cases": [
+        "alignment-explicit-continue",
+        "alignment-explicit-simplify-gap-disclosed",
+        "alignment-explicit-stop",
+        "alignment-review-pass-not-started",
+        "alignment-auto-after-review-pass",
+        "alignment-auto-after-failure",
+        "alignment-auto-from-handoff",
+        "alignment-no-fresh-context",
+        "alignment-two-recommendations",
+        "alignment-no-recommendation",
+        "alignment-unknown-recommendation",
+        "alignment-unjustified",
+        "alignment-gap-hidden",
+        "alignment-history-search",
+        "alignment-mutates-plan",
+        "alignment-starts-replan",
+        "alignment-new-schema"
+      ]
+    },
     "execute-direkt-eingang": {
       "cases": [
         "execute-direct-positive",
@@ -41147,6 +42867,44 @@
         "plan-review-bare-size-verdict",
         "plan-review-vague-verdict",
         "plan-review-extra-level"
+      ]
+    },
+    "planreview-belegter-pass": {
+      "cases": [
+        "plan-review-pass-evidenced",
+        "plan-review-open-direction-investigation",
+        "plan-review-pass-without-alternative",
+        "plan-review-pass-unreachable-check",
+        "plan-review-pass-distribution-unjustified",
+        "plan-review-open-direction-full-graph",
+        "plan-review-session-id-only",
+        "plan-review-missing-content-ref",
+        "plan-review-direction-decision-unjustified",
+        "plan-review-routine-rationale-required"
+      ]
+    },
+    "entwurfspruefung-ziel-etappe": {
+      "cases": [
+        "draft-review-new-pass",
+        "draft-review-changed-goal-check",
+        "draft-review-open-gap-blocked",
+        "draft-review-no-fresh-context-blocked",
+        "draft-review-unchanged-reentry",
+        "draft-review-unchanged-reentry-reviewed",
+        "draft-review-skipped",
+        "draft-review-implementation-dispatch",
+        "draft-review-wrong-dispatcher",
+        "draft-review-no-fresh-context-pass",
+        "draft-review-merged-verdicts",
+        "draft-review-preference-as-mandatory",
+        "draft-review-unclear-without-goal-check",
+        "draft-review-goal-check-without-evidence",
+        "draft-review-open-gap-pass",
+        "draft-review-reviewer-confirms",
+        "draft-review-session-id-only",
+        "draft-review-evidence-outside-prose",
+        "draft-review-yaml-field-or-log",
+        "draft-review-original-rewritten"
       ]
     }
   }

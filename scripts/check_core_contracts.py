@@ -117,7 +117,11 @@ def validate_catalog(data):
     require({('core-plan', 'core-execute'), ('core-execute', 'core-review'), ('core-execute', 'core-milestone'), ('core-milestone', 'core-plan'), ('core-milestone', 'core-handoff')} <= edges, 'bedingte Workflowübergänge fehlen')
     # Plan review runs before confirmation, returns text and never creates a run.
     require({('core-plan', 'core-review'), ('core-review', 'core-plan')} <= edges and 'text' in by_id['core-review'].get('output_schemas', []), 'Planreviewübergang fehlt')
-    require(by_id['core-review'].get('fresh_context_on_entry') is True and by_id['core-execute'].get('fresh_context_on_entry') is True, 'Fresh-Context-Grenze')
+    # Pre-confirmation goal/definition draft review returns text to core-milestone.
+    require({('core-milestone', 'core-review'), ('core-review', 'core-milestone')} <= edges, 'Entwurfsprüfungsübergang fehlt')
+    # Alignment runs only on an explicit user request; no workflow transition may trigger it.
+    require(not any('alignment' in str(t.get(k, '')).lower() for t in data.get('transitions', []) for k in ('from', 'to', 'outcome')), 'automatischer Alignmentübergang im Katalog')
+    require(by_id['core-review'].get('fresh_context_on_entry') is True and by_id['core-execute'].get('fresh_context_on_entry') is False, 'Fresh-Context-Grenze')
     # Direct entry: `text` names the request basis (no new schema); execute escalates to core-plan, never writes plans.
     execute = by_id['core-execute']
     require({'text', 'plan/v1'} <= set(execute.get('input_schemas', [])) and 'plan/v1' not in execute.get('output_schemas', []) and 'core-plan' in execute.get('successors', []), 'Execute-Plan-/Direkteingang oder Eskalation fehlt')
@@ -221,7 +225,40 @@ def selected_entries(index):
     return selected
 
 def validate_selection(data):
-    """The index alone selects; unreferenced or newer files never do."""
+    """Ordinary selection stays indexed; only an original restart order resolves anew."""
+    if data.get('purpose') == 'restart':
+        validate_artifacts(data['documents'])
+        order = data['orders'].get(data['order_path'], {})
+        require(data['order_path'] in data['original_paths'] and safe_relative(data['order_path']), 'Neustart ohne Originalauftrag')
+        require(order.get('action') == 'restart' and order.get('goal_path') == data['index']['goal_path'] and order.get('milestone_id') == data['milestone_id'], 'Neustartauftrag ohne eindeutiges Ziel/M-ID')
+        require(not data['active_plan_or_run'], 'aktive Arbeit bleibt Resume')
+        definitions = {(d['goal_path'], d['id'], d['version']): d for d in data['documents'] if d['schema'] == 'milestone-definition/v1'}
+        key = dependency_key(data['index']['goal_path'], {'id': data['milestone_id']}, definitions)
+        definition = definitions[key]
+        require(definition['definition_path'] in order['commissioned_definitions'], 'aufgelöste Definition nicht beauftragt oder bestätigt')
+        require(data['resolved'] == {key[1]: key[2]}, 'Neustart löst nicht höchste Version im selben Ziel auf')
+        require(data['owner'] == 'core-milestone' and data['originals_read'] and data['atomic_update'], 'Neustart ohne Originalprüfung oder zuständigen Indexowner')
+        require(data['primary_sessions'] == 1 and data['plan_review_fresh'] and data['implementation_review_fresh'], 'zweiter Hauptkoordinator oder abhängiges Review')
+        require(data['index'] in data['documents'], 'Neustartindex fehlt in Originalen')
+        activated = data['activated_index']
+        check_index(activated)
+        entries = []
+        found = False
+        for old in data['index']['milestones']:
+            entry = dict(old, current=False)
+            if old['id'] == key[1]:
+                entry['selected'] = old['version'] == key[2]
+                if entry['selected']:
+                    entry.update(current=True, current_approval=CONFIRMED)
+                    found = True
+            entries.append(entry)
+        if not found:
+            entries.append(dict(id=key[1], version=key[2], definition_path=definition['definition_path'],
+                                selected=True, selection_approval=CONFIRMED, current=True,
+                                current_approval=CONFIRMED, plan_paths=[], run_paths=[], completion_refs=[]))
+        require(activated == dict(data['index'], revision=data['index']['revision'] + 1, milestones=entries), 'Neustart verändert fremde Indexinhalte oder aktiviert falsche Version')
+        validate_artifacts([activated if d == data['index'] else d for d in data['documents']])
+        return
     selected = selected_entries(data['index'])
     files = set(data['files'])
     for entry in data['index']['milestones']:
@@ -267,16 +304,28 @@ COVERAGE_DEVIATIONS = {
 def coverage_gap(data, entry, prompt, handoff):
     """Return why derived coverage is not proven, or None; never grants a personal approval."""
     cov = data['coverage']
-    if cov['source_kind'] != 'goal-frame':
+    if cov['source_kind'] == 'explicit-start':
+        order = data['orders'].get(cov['source_path'], {})
+        if not data['current_user_order'] or cov['source_path'] not in data['original_paths'] or order.get('action') != 'restart':
+            return 'kein belegter Startauftrag'
+        if (order.get('goal_path'), order.get('milestone_id')) != (prompt['goal_path'], entry['id']) or prompt['definition_path'] not in order.get('commissioned_definitions', []):
+            return 'Startauftrag deckt diese Definitionsversion nicht'
+        if order.get('planning_only'):
+            return 'ausdrücklicher Nur-Planen-Auftrag'
+        if not {p for task in data['draft']['tasks'] for p in task['scope']} <= set(order['scope']):
+            return 'Startauftrag deckt Planscope nicht'
+    elif cov['source_kind'] != 'goal-frame':
         # Write-only, content-only, historical approval fields or a previous stage's execution order never cover.
         return 'keine belegte Gesamtfreigabe: ' + cov['source_kind']
-    if not (cov['frame_explained_before_question'] and cov['frame_confirmed']):
+    if cov['source_kind'] == 'goal-frame' and not (cov['frame_explained_before_question'] and cov['frame_confirmed']):
         return 'Ausführungsrahmen nicht sichtbar vorgelegt und bestätigt'
-    if cov['source_path'] != prompt['goal_path'] or cov['source_path'] not in data['original_paths']:
+    if cov['source_kind'] == 'goal-frame' and (cov['source_path'] != prompt['goal_path'] or cov['source_path'] not in data['original_paths']):
         return 'Gesamtfreigabequelle nicht im aktuellen Original belegt'
-    if entry['definition_path'] not in cov['frame_definitions']:
+    if cov['source_kind'] == 'goal-frame' and entry['definition_path'] not in cov['frame_definitions']:
         return 'Gesamtfreigabe deckt diese Definitionsversion nicht'
     required = {prompt['goal_path'], prompt['index_path'], prompt['definition_path']} | ({data['handoff_path']} if handoff else set())
+    if cov['source_kind'] == 'explicit-start':
+        required.add(cov['source_path'])
     if cov['expected_verdict_given'] or not required <= set(cov['review_inputs']):
         return 'Deckungsreview ohne neutrale vollständige Originalbelege'
     if cov['review_verdict'] != 'gedeckt':
@@ -344,6 +393,9 @@ def validate_handoff_first_plan(data):
     require(display['full_content'] and display['actual'] and display['after_review'], 'vollständige tatsächliche Anzeige nach Review fehlt')
     require(route != 'chat' or display['limitation_reported'], 'Anzeigeausfall/Headless verschwiegen')
     require(not display['read_claim'] and not display['approval_claim'] and not display['installs'], 'Anzeige ist keine Lese-/Freigabeevidenz oder Installation')
+    if 'primary_sessions' in data:
+        require(data['primary_sessions'] == 1 and data['plan_review_fresh'] and data['implementation_review_fresh'], 'zweiter Hauptkoordinator oder abhängiges Review')
+        require(not data['goal_prompt_emitted'], 'separater Goal-Prompt statt internem Übergang')
     gap = coverage_gap(data, entry, prompt, handoff)
     if data['new_user_approval']:
         # Real single-plan confirmation remains valid without any historical overall approval.
@@ -574,11 +626,24 @@ def validate_scenario(data):
         validate_goal_change(data)
     elif kind == 'artifacts':
         validate_artifacts(data['documents'])
+        if 'dependency_bindings' in data:
+            definitions = {(d['goal_path'], d['id'], d['version']): d for d in data['documents'] if d['schema'] == 'milestone-definition/v1'}
+            match = parse_path(DEF_RE, data['definition_path'], 'Startdefinition')
+            goal_path = '.agentic-workflow/goals/' + match[1] + '/goal.md'
+            definition = definitions[(goal_path, match[2], int(match[3]))]
+            expected = []
+            for dep in definition['dependencies']:
+                _, milestone, version = dependency_key(goal_path, dep, definitions)
+                expected.append(dict(id=milestone, version=version,
+                    definition_path=goal_path.removesuffix('goal.md') + 'milestones/' + milestone + '-v' + str(version) + '.yaml'))
+            require(data['dependency_bindings'] == expected, 'Plan pinnt nicht die aufgelöste Abhängigkeitsversion und deren Pfad')
     elif kind == 'completion':
         require(data['review_pass'] and data['evidence_valid'], 'Run-pass ohne gültige Evidenz')
         require(not data['milestone_mode'] or data['milestone_checked'], 'Run-pass ist kein Etappenabschluss')
         require(not data['next_started'] or data['next_authorized'], 'automatische Folgefreigabe')
         require(not data['milestone_mode'] or not data['next_started'], 'Etappenabschluss verlangt Handoff und Halt statt Folgestart')
+        if data['milestone_mode'] and 'events' in data:
+            require(data['events'] == ['review-pass', 'milestone-check', 'core-handoff', 'halt'], 'Etappenabschluss verlangt Handoff vor Halt ohne Folgekaskade')
         require(not data['goal_completed'] or data['goal_evidence'], 'Gesamterfolg unbelegt')
     elif kind == 'goal_binding':
         validate_goal_binding(data)
@@ -590,6 +655,10 @@ def validate_scenario(data):
         validate_goal_check(data)
     elif kind == 'plan_review':
         validate_plan_review(data)
+    elif kind == 'draft_review':
+        validate_draft_review(data)
+    elif kind == 'alignment':
+        validate_alignment(data)
     else:
         raise ContractError('unbekannter Szenariotyp: ' + str(kind))
 
@@ -652,10 +721,69 @@ def validate_plan_review(data):
         require(data['whole_path_checked'], 'Detailkorrektheit ohne Gesamtwegprüfung')
         require(not bloated, 'formal korrekter aufgeblähter Plan bestanden')
         require(not data['other_defect'], 'Plan mit anderem Defekt bestanden')
+        require(data['alternative_named'] and data['check_prerequisites'] and data['distribution_justified'], 'Planreview-pass ohne Alternativweg, Checkvoraussetzungen oder Aufgabenverteilung')
+        require(not data['direction_open'] or data['graph_investigation_only'], 'offene Richtungsannahme trägt Vollgraph')
+        require(data['content_ref'] and not data['session_id_only'], 'Planreviewnachweis ohne exakten Inhaltsbezug')
     else:
         require(data['named_decisions'], 'Urteil ohne konkret geprüfte Entscheidung oder Lücke')
         require(bloated or data['other_defect'], 'legitime schlanke Arbeit zurückgewiesen')
         require(not data['split_demanded'] or data['named_boundaries'], 'Größenurteil ohne belegte Grenze')
+    require(not data['direction_decision_unjustified'] and not data['routine_rationale_required'], 'Entscheidungsbegründung nicht auf richtungsrelevante Entscheidungen begrenzt')
+
+def validate_draft_review(data):
+    # Pre-confirmation goal/definition drafts: narrow milestone dispatch, separate verdicts, evidence in goal prose.
+    verdict = data['verdict']
+    require(verdict in ('pass', 'changes_requested', 'blocked', None), 'unbekanntes Entwurfsurteil')
+    if data['trigger'] == 'unchanged_reentry':
+        require(not data['review_started'], 'unveränderte bestätigte Originale lösen Entwurfsreview aus')
+        return
+    require(data['trigger'] in ('new', 'changed'), 'unbekannter Entwurfsprüfungsauslöser')
+    require(data['review_started'] and verdict is not None, 'Entwurf ohne unabhängige Prüfung bestätigt')
+    require(data['dispatcher'] == 'core-milestone' and data['agent'] == 'qa-reviewer' and not data['implementation_dispatch'], 'Entwurfsprüfungs-Dispatch aufgeweicht')
+    require(data['fresh_context'] or verdict != 'pass', 'fehlende Frischkontextfähigkeit als pass')
+    require(data['separate_verdicts'] and data['mandatory_vs_preference'] and data['gaps_marked'], 'Entwurfsurteile nicht getrennt')
+    require(not data['goal_unclear_checkable'] or (data['separate_goal_check'] and data['goal_check_evidence']), 'prüfbare Zielunklarheit ohne belegte Zielprüfung')
+    require(not data['open_mandatory_gap'] or verdict != 'pass', 'offene Pflichtlücke als pass')
+    require(not data['reviewer_mutation'], 'Entwurfsreview schreibt, bestätigt oder setzt Status')
+    require(data['evidence_in_goal_prose'] and data['content_ref'] and not data['session_id_only'], 'Entwurfsnachweis ohne Zielprosa oder exakten Inhaltsbezug')
+    require(not data['new_field_or_log'] and not data['original_rewritten'], 'Entwurfsnachweis als neues Feld, Log oder Umschreiben')
+
+def validate_alignment(data):
+    # Read-only alignment only on explicit request: exactly one justified recommendation, no mutation or follow-up.
+    if data['trigger'] != 'explicit_request':
+        require(not data['started'], 'Alignment automatisch ausgelöst')
+        return
+    require(data['started'], 'ausdrücklicher Alignmentauftrag nicht ausgeführt')
+    require(data['fresh_context'], 'Alignment ohne frischen Kontext')
+    recs = data['recommendations']
+    require(len(recs) == 1 and recs[0] in ('Fortsetzen', 'Vereinfachen', 'Neuplanen', 'Stoppen'), 'nicht genau eine Alignment-Empfehlung')
+    require(data['justified'], 'Alignment-Empfehlung ohne Begründung')
+    require(not data['evidence_gap'] or data['gap_disclosed'], 'Evidenzlücke im Alignment verschwiegen')
+    require(not data['history_search'], 'Alignment mit unbegrenzten Lesepfaden')
+    require(not data['mutated'], 'Alignment verändert Plan, Freigabe, Index, Run oder Originale')
+    require(not data['followup_started'], 'Alignment startet Ausführung oder Neuplanung')
+    require(not data['new_schema'], 'neues Alignmentschema')
+
+def progress_supported(data):
+    """Bounded observed comparisons, not semantic scoring or a workflow decision."""
+    evidence = data['progress_evidence']
+    if not evidence:
+        return False
+    target = evidence['target']
+    if target['id'] not in data['original_targets'].get(target['kind'], []):
+        return False
+    before, after = evidence['before'], evidence['after']
+    if not (isinstance(before['command'], list) and before['command'] and
+            all(isinstance(a, str) and a for a in before['command']) and before['command'] == after['command'] and
+            before['subject'] == after['subject'] == target['id'] and
+            isinstance(evidence['paths'], list) and evidence['paths'] and all(safe_relative(p) for p in evidence['paths'])):
+        return False
+    if target['kind'] == 'criterion':
+        return before['observation'] == 'fail' and after['observation'] == 'pass'
+    if target['kind'] == 'assumption':
+        return before['observation'] == 'open' and after['observation'] in ('supported', 'refuted')
+    return False
+
 
 def validate_goal_check(data):
     # Short goal check at every result/resume trigger, inside existing result fields only.
@@ -665,6 +793,25 @@ def validate_goal_check(data):
     require(not data['helper_effects'] or data['helper_effects_recorded'], 'privater/externer Helper unsichtbar')
     require(not data['read_only_task'] or not data['helper_effects'], 'read-only Task durch Helper umgangen')
     require(not data['only_helper_tests_green'] or data['goal_progress'] or data['simplified_or_replanned'], 'grüne Helpertests ersetzen Zielfortschritt')
+    if 'progress_evidence' in data:
+        require(data['goal_progress'] == progress_supported(data), 'Fortschrittsbehauptung ohne überprüfbaren fachlichen Vorher-/Nachher-Beleg')
+        require(not data['automatic_alignment'], 'automatisches Alignment statt bestehendem Review')
+        if data['repeated_local_repair'] and not data['goal_progress']:
+            review = data['review']
+            require(review['owner'] == 'core-review' and review['fresh_context'] and review['original_order'] == data['original_order'] and review['first_subject'] == 'whole_path', 'bestehendes unabhängiges Review prüft zuerst Gesamtweg gegen Originalauftrag')
+    if 'repair_history' in data:
+        history = data['repair_history']
+        failed = [e for e in history if e['blocker'] == data['blocker'] and e['outcome'] == 'failed']
+        repairs = [e for e in failed if e['kind'] == 'repair']
+        replacements = [e for e in failed if e['kind'] == 'replacement']
+        if len(repairs) >= 2 and data['next_action'] == 'repair':
+            research = data['research']
+            require(research['problem'] and research['alternative'] and research['paths'] and all(safe_relative(p) for p in research['paths']), 'zwei erfolglose Reparaturen verlangen Recherche zu Problem und Methodenalternative')
+        if len(replacements) >= 2:
+            require(data['halted_before_replacement'], 'vor drittem Ersatzplan am selben Blocker anhalten')
+            if data['next_action'] == 'replacement':
+                require(len(data['decision_questions']) == 1 and data['new_evidence'], 'kein weiterer Ersatzplan ohne entscheidungsrelevante Frage und neue Evidenz')
+        require(not data['automatic_alignment'], 'automatisches Alignment statt bestehendem Review')
     if data['repeated_local_repair'] and not data['goal_progress']:
         require(data['whole_path_reviewed'], 'wiederholte Reparatur ohne Gesamtwegprüfung')
         require(data['decision'] in ('continue_justified', 'simplify', 'replan', 'stop'), 'Gesamtwegprüfung ohne Folge')
@@ -814,7 +961,7 @@ POLICIES = {
                (r'Erst Planbestätigung autorisiert[^.!\n]*Setupwirkung', 'DOX-Setup nur nach Planbestätigung'), (r'Fehlt es oder eine gültige Quelle[^.!\n]*blockiert', 'fehlende DOX-Setupfähigkeit blockiert'), (r'Secrets nennt nur[^.!\n]*Referenznamen[^.!\n]*weder Secretwerte', 'kein Secretwert in Dokumentation'),
                # G04 Z01-Z06: purpose-bound authorization, effort vs. money, evidence-based attempts, decisive assumptions, delegation.
                (r'Mehr Arbeitsaufwand[^.!\n]*keine erneute Rückfrage', 'Aufwand allein keine Rückfrage'), (r'materiell unklare oder ungedeckte Wirkung stoppt', 'unklare Wirkung stoppt'), (r'Zusätzliche monetäre Kosten[^.!\n]*brauchen vorherige Zustimmung', 'monetäre Kosten brauchen Zustimmung'),
-               (r'Der nächste Versuch benennt neue Erkenntnis[^.!\n]*unterscheidbare prüfbare Hypothese', 'evidenzbasierte Fortsetzung statt starrer Rundenzahl'), (r'ohne tragfähigen Korrekturansatz folgt die Nutzerentscheidung', 'Planreviewfortsetzung evidenzbasiert'),
+               (r'Ein Reparaturversuch belegt fachlichen Fortschritt nur durch einen überprüfbaren Vorher-/Nachher-Vergleich[^.!\n]*konkreten Abnahmekriterium oder einer tragenden Annahme[^.!\n]*reproduzierbare Evidenz', 'evidenzbasierte Fortsetzung statt starrer Rundenzahl'), (r'ohne tragfähigen Korrekturansatz folgt die Nutzerentscheidung', 'Planreviewfortsetzung evidenzbasiert'),
                (r'entscheidende Sicherheitsannahme', 'entscheidende Sicherheitsannahme'), (r'indirekte\w* Folgen jenseits direkter Aufrufer', 'indirekte Folgen jenseits Aufrufer'), (r'Evidenzstärke[^.!\n]*belegt, widerlegt oder offen', 'Evidenzstärke klassifizieren'),
                (r'Delegierte Sandbox- und Testbedienung bleibt beim Agenten', 'delegierte Testbedienung beim Agenten'), (r'persönliche Wiederholung erfolgt nur nach bestätigter Anforderung', 'keine unbestätigte persönliche Wiederholung'), (r'ohne neue Startformel und ohne automatische Folgeetappe', 'keine neue Startformel'), (r'keine neuen Zeitbudget- oder Bereitschaftsschleifenregeln', 'keine Zeitbudget- oder Bereitschaftsschleifen'),
                # G04/M02 K1: bounded canonical clauses, not a general prose oracle.
@@ -853,6 +1000,8 @@ REQUIRED_COVERAGE = (
     'handoff-planungsbefugnis', 'handoff-erstplan-halt', 'handoff-sichtbare-anzeige', 'handoff-gesamtdeckung',
     'initialer-rahmen-und-erhaltene-handoffdeckung',
     'zielbindung-optional', 'taskgrenzen', 'notwendigkeitsfolge', 'zielabgleich', 'planreview-gesamtweg',
+    'entwurfspruefung-ziel-etappe', 'planreview-belegter-pass', 'alignment-auf-auftrag',
+    'm02-fortschrittsbeleg', 'm02-rechercheschwelle',
 )
 
 def check_coverage(fixture):
@@ -890,6 +1039,21 @@ def check_owners(text):
         require(any(schema in row and owner in row.split('|')[-2] for row in rows), 'Eigentümertabelle: ' + schema + ' gehört nicht nachweisbar ' + owner)
 
 
+def dependency_key(goal_path, dep, definitions):
+    """Resolve only ID-only dependencies; fixed historical references never float."""
+    require(isinstance(dep, dict) and 'id' in dep, 'Abhängigkeit muss ID/Version/exakten Definitionspfad pinnen')
+    if set(dep) == {'id'}:
+        versions = [v for g, m, v in definitions if (g, m) == (goal_path, dep['id'])]
+        require(versions, 'fehlende Abhängigkeit: ' + dep['id'])
+        return goal_path, dep['id'], max(versions)
+    require({'id', 'version', 'definition_path'} <= dep.keys(), 'Abhängigkeit muss ID/Version/exakten Definitionspfad pinnen')
+    require(positive_int(dep['version']), 'Abhängigkeitsversion ist keine positive Ganzzahl: ' + repr(dep['version']))
+    match = parse_path(DEF_RE, dep['definition_path'], 'Abhängigkeit Name/ID/Version widerspricht Inhalt')
+    require((match[2], int(match[3])) == (dep['id'], dep['version']), 'Abhängigkeit Name/ID/Version widerspricht Inhalt')
+    require('.agentic-workflow/goals/' + match[1] + '/goal.md' == goal_path, 'Abhängigkeit verlässt das Gesamtziel')
+    return goal_path, dep['id'], dep['version']
+
+
 def check_example_relations(examples):
     # Exact name/content consistency without inventing real goal artifacts.
     goals, definitions = {}, {}
@@ -915,12 +1079,7 @@ def check_example_relations(examples):
     for key, data in definitions.items():
         dependencies = []
         for dep in data['dependencies']:
-            require(isinstance(dep, dict) and {'id', 'version', 'definition_path'} <= dep.keys(), 'Abhängigkeit muss ID/Version/exakten Definitionspfad pinnen')
-            require(positive_int(dep['version']), 'Abhängigkeitsversion ist keine positive Ganzzahl: ' + repr(dep['version']))
-            match = re.fullmatch(r'(\.agentic-workflow/goals/G\d{2,})/milestones/(M\d{2,})-v([1-9]\d*)\.yaml', dep['definition_path'])
-            require(match is not None and (match[2], int(match[3])) == (dep['id'], dep['version']), 'Abhängigkeit Name/ID/Version widerspricht Inhalt')
-            require(match[1] + '/goal.md' == data['goal_path'], 'Abhängigkeit verlässt das Gesamtziel')
-            dependencies.append((match[1] + '/goal.md', dep['id'], dep['version']))
+            dependencies.append(dependency_key(data['goal_path'], dep, definitions))
         nodes[key] = dependencies
     if nodes:
         graph(nodes)
@@ -948,9 +1107,11 @@ def check_index_relations(data, goals, definitions):
         if not entry['current']:
             continue
         for dep in definitions[(data['goal_path'], entry['id'], entry['version'])]['dependencies']:
+            key = dependency_key(data['goal_path'], dep, definitions)
             chosen = selected.get(dep['id'])
-            require(chosen is not None and chosen['version'] == dep['version'], 'Abhängigkeit passt nicht zur Indexauswahl')
-            require(complete.get((dep['id'], dep['version'])), 'aktuelle Etappe vor belegtem Abhängigkeitsabschluss')
+            if set(dep) != {'id'}:
+                require(chosen is not None and chosen['version'] == key[2], 'Abhängigkeit passt nicht zur Indexauswahl')
+            require(complete.get((dep['id'], key[2])), 'aktuelle Etappe vor belegtem Abhängigkeitsabschluss')
     if data['goal_completion_refs']:
         ids = set()
         for ref in data['goal_completion_refs']:
@@ -1107,7 +1268,7 @@ HANDOFF_SOURCES = {
     '.apm/skills/core-shared/references/workflow-contract.md': (
         r'Für Neuanlage, ersten Etappenstart und ausdrücklich beauftragten Folge-Handoff gilt derselbe interne Übergang aus den exakten Originalartefakten',
         r'`core-milestone` übergibt die ausgewählte und freigegebene aktuelle Etappe direkt an `core-plan`, ohne separate Goal-/Reinject-Prompt-Ausgabe oder zusätzliche Startformel',
-        r'Nach Qualitäts-pass und belegter Deckung, vollständiger tatsächlicher Anzeige, `Confirmed` derselben Datei und korrekter Indexbindung übergibt `core-plan` intern in frischem Kontext an `core-execute`, ohne neue Nutzerantwort abzuwarten',
+        r'Nach Qualitäts-pass und belegter Deckung, vollständiger tatsächlicher Anzeige, `Confirmed` derselben Datei und korrekter Indexbindung setzt `core-plan` die Umsetzung intern in derselben Hauptsitzung mit `core-execute` fort; nur Plan- und Umsetzungsreview bleiben in frischem Kontext, ohne neue Nutzerantwort abzuwarten',
         r'Ein ausdrücklicher Nur-Planen-Auftrag verhindert Umsetzung auch bei historischer Gesamtdeckung',
         r'Nach verifiziertem Etappenabschluss ist `core-handoff` mit exakten Originalartefakten und kopierbarem Startprompt im Chat verpflichtend; danach halte an, ohne unmittelbar die nächste Etappe zu planen oder zu starten und ohne Auswahl oder Freigabe zu wechseln',
         r'Ist das Gesamtziel belegt erfüllt, liefert `core-handoff` stattdessen den belegten Gesamtabschluss ohne erfundene Folgearbeit',
@@ -1133,7 +1294,7 @@ HANDOFF_SOURCES = {
         r'Nach Qualitäts-pass, belegter Deckung, vollständiger Anzeige, `Confirmed` und korrekter Indexbindung bleibt gedeckte Umsetzung ohne zusätzliches persönliches Einzelgate zulässig',
         r'Die Deckung endet bei neuen Zielen, Scopeänderungen, wesentlich offenen Entscheidungen, nicht gedeckten Sonderwirkungen[^.]*neuen oder wesentlich erhöhten ungedeckten Sicherheitsrisiken, neuen Definitionsversionen und Abbruch',
         r'Konkret vereinbarte Sicherheitsmaßnahmen brauchen keine erneute Routinefreigabe; unklare Deckung ist eine Nutzerentscheidung',
-        r'Bei Etappenplänen mit Gesamtfreigabe gehören dazu `goal\.md` samt tatsächlicher Gesamtfreigabequelle, die exakt ausgewählte Definitionsdatei, der aktuelle Index, Abhängigkeitsnachweise und bei Handoff der exakte Handoff samt aktueller Fortsetzungsanweisung',
+        r'Bei Etappenplänen nennt er außerdem als Text die belegte Deckungsquelle, das Deckungsurteil und den Bezug auf die geprüften Originale: bei Gesamtfreigabe die tatsächliche Quelle in `goal\.md`, bei Handoff den exakten Handoff samt Fortsetzungsanweisung und bei ausdrücklich belegtem Startauftrag den Originalauftrag für die aufgelöste Definitionsversion; jeweils Definition, Index und Abhängigkeiten',
         r'nie aus Planstatus, Indexwert, Dateiname, Anzeige oder Review-pass',
         r'Der Reviewer erhält kein gewünschtes Urteil und erteilt keine Vollmacht',
     ),
@@ -1147,26 +1308,27 @@ HANDOFF_SOURCES = {
         r'Ein Zähler allein erkennt keine fremden Änderungen[^.]*Inhalt[^.]*bedingte atomare Schreiboperation',
     ),
     '.apm/skills/core-plan/SKILL.md': (
-        r'Ausschließlich beim Erstplan einer Etappe mit Gesamtfreigabe \(auch der ersten Etappe\) und beim Handoff-Erstplan[^.]*nach vollständiger statischer Validierung als `status: Draft` am vorgesehenen Planpfad',
-        r'Bei gedeckter Etappenarbeit übergib nach vollständiger Anzeige, `Confirmed` und korrekter Indexbindung intern ohne neue Nutzerantwort an `core-execute`',
+        r'Beim Erstplan einer Etappe mit Gesamtfreigabe \(auch der ersten Etappe\), aus einem Handoff oder aus einem ausdrücklich belegten Startauftrag[^.]*nach vollständiger statischer Validierung als `status: Draft` am vorgesehenen Planpfad',
+        r'ausschließlich der Erstplan einer Etappe mit Gesamtfreigabe, aus einem Handoff oder aus einem ausdrücklich belegten Startauftrag darf bis zur Bestätigung einmalig am vorgesehenen Pfad `status: Draft` tragen',
+        r'Bei gedeckter Etappenarbeit übergib nach unabhängiger Qualitäts- und Deckungsprüfung, vollständiger Anzeige, `Confirmed` und korrekter Indexbindung intern ohne neue Nutzerantwort an `core-execute`',
         r'Ist die Deckung belegt, setzt `core-plan` dieselbe Datei auf `Confirmed`; fehlt sie, wartet `core-plan` auf die ausdrückliche neue Nutzerfreigabe',
         r'Danach prüft \x60core-review\x60 genau diese Datei unabhängig und schreibt keine Datei',
         r'Draft ist nicht ausführbar und wird nicht in \x60plan_paths\x60 geführt\. Keine Entwurfsduplikate',
-        r'Für Erstpläne einer Etappe mit Gesamtfreigabe oder aus einem Handoff gilt der \[Erstplan-Ablauf des Workflowvertrags\]',
-        r'Alte Etappenausführungsfreigabe, abgeleitete Planungsbefugnis, Review-pass, Anzeige oder Schweigen allein geben den Plan nicht frei',
+        r'gemäß dem Erstplan-Ablauf des Workflowvertrags',
+        r'Alte Etappenausführungsfreigabe, bloße Planungsbefugnis, Review-pass, Anzeige oder Schweigen allein geben den Plan nicht frei',
         r'Technische Ersatzpläne und reguläre Pläne ohne Etappenbindung bleiben von dieser Sonderregel unberührt',
     ),
     '.apm/skills/core-review/SKILL.md': (
-        r'Beim Erstplan einer Etappe mit Gesamtfreigabe oder aus einem Handoff prüfe den statisch validierten Draft unabhängig und getrennt nach Qualität und Deckung',
+        r'Beim Erstplan einer Etappe mit Gesamtfreigabe, aus einem Handoff oder aus einem ausdrücklichen Startauftrag prüfe den statisch validierten Draft unabhängig und getrennt nach Qualität und Deckung',
         r'Indexbindung durch `core-milestone` und Übergabe an Execute ohne neue Nutzerantwort gemäß Workflowvertrag',
         r'`core-plan` setzt die Datei nur bei belegter Deckung auf `Confirmed`, sonst wartet es auf die ausdrückliche neue Nutzerfreigabe',
         r'Leite Deckung nie aus Planstatus, Indexwert, Dateiname, Anzeige oder Review-pass ab',
-        r'Fehlt eine Gesamtfreigabe, lautet das Deckungsurteil `nicht gedeckt`',
+        r'Kein belegter Startauftrag und keine andere gültige Freigabe: nicht gedeckt',
         r'Diese Sonderregel gilt nicht für technische Ersatzpläne',
     ),
     '.apm/skills/core-milestone/SKILL.md': (
         r'Der Rahmen deckt genau die im Freigabebeleg benannten Etappen-IDs und Versionen',
-        r'Übergib die ausgewählte und freigegebene aktuelle Etappe intern an `core-plan`, bei Neuanlage ebenso wie beim ersten Start oder originalgeprüften Handoff-Auftrag',
+        r'Übergib die ausgewählte und freigegebene aktuelle Etappe intern an `core-plan`, bei Neuanlage, ausdrücklichem Neustart nach der beschriebenen Neuauflösung oder originalgeprüftem Handoff-Auftrag',
         r'Erhalte den vollständigen ursprünglichen Freigaberahmen samt allen gedeckten ID-Versionen und Ausschlüssen getrennt von der aktuellen Auswahl',
         r'Nach verifiziertem Etappenabschluss rufe verpflichtend `core-handoff` mit exakten Originalartefakten auf und gib dessen kopierbaren Startprompt im Chat aus',
         r'Danach halte an: keine unmittelbare Folgeplanung, kein Folgestart und kein Auswahl- oder Freigabewechsel',
@@ -1201,15 +1363,17 @@ HANDOFF_SOURCES = {
         r'Explizite Einschränkungen, fehlende Deckung, Konflikte, Abbruch, Resume-Grenzen und ungedeckte Wirkungen bleiben bindend',
         r'Handoff aktiviert Planung nur, wenn die aktuelle Nutzeranweisung ihn ausdrücklich als Arbeitsauftrag übergibt[^.]*Originalprüfung[^.]*bereits ausgewählte und bestätigte Definitionsversion samt belegten Abhängigkeiten',
         r'abgeleitete Planungsbefugnis anhand exakter Originalpfade, nicht als persönliche Einzelgenehmigung',
-        r'vollständige Erstplan[^.]*unabhängigem Review tatsächlich sichtbar gezeigt; er bleibt Draft, nicht in `plan_paths` und nicht ausführbar, bis belegte Gesamtdeckung oder eine neue ausdrückliche Nutzerfreigabe ihn bestätigt',
+        r'vollständige Erstplan[^.]*unabhängigem Review tatsächlich sichtbar gezeigt; er bleibt Draft, nicht in `plan_paths` und nicht ausführbar, bis seine Deckung durch eine belegte Gesamtfreigabe, einen belegten ausdrücklichen Startauftrag oder eine neue ausdrückliche Nutzerfreigabe belegt ist',
+        r'Belegte Originaldeckung kann aus einem ausdrücklichen Startauftrag folgen',
+        r'Ein Handoff-Auftrag allein begründet nur Planungsbefugnis; ohne belegten Deckungsnachweis wird der Erstplan nicht bestätigt und nicht umgesetzt',
         r'Freigabequelle: <exakter Abschnitt in goal\.md mit der Gesamtfreigabe',
         r'Bei Abbruch, Resume, Konkurrenz-, Abhängigkeits-, Versions- oder Auswahlfehler stoppe',
     ),
     '.apm/skills/core-shared/references/artifact-contract.md': (
-        r'Nur der Erstplan einer Etappe mit Gesamtfreigabe oder aus einem Handoff darf nach statischer Validierung vor dem unabhängigen Planreview als Draft am einen vorgesehenen Pfad geschrieben werden',
+        r'Nur der Erstplan einer Etappe mit Gesamtfreigabe, aus einem Handoff oder aus einem ausdrücklich belegten Startauftrag darf nach statischer Validierung vor dem unabhängigen Qualitäts- und Deckungsreview als Draft am einen vorgesehenen Pfad geschrieben werden',
         r'Draft ist nicht ausführbar, kein bestätigter Plan und nicht in \x60plan_paths\x60',
-        r'Nach Review, vollständiger tatsächlicher Anzeige und belegter Deckung oder neuer ausdrücklicher Nutzerfreigabe wird dieselbe Datei Confirmed',
-        r'`Confirmed` bedeutet ausführbar nur mit belegter Freigabequelle \(persönliche Einzelbestätigung oder Gesamtdeckung\); der Statuswert allein beweist keine Freigabe',
+        r'Nach unabhängigem Qualitäts- und Deckungsreview sowie vollständiger tatsächlicher Anzeige wird dieselbe Datei Confirmed, wenn der Originalauftrag oder eine andere gültige Freigabe die Planwirkung deckt; fehlt der Originalauftrag, die Deckung oder ist eine Wirkung ungedeckt, bleibt sie Draft bis zur ausdrücklichen Nutzerfreigabe',
+        r'`Confirmed` bedeutet ausführbar nur mit belegter Freigabequelle \(persönliche Einzelbestätigung, Gesamtdeckung oder ausdrücklich belegter Startauftrag\); der Statuswert allein beweist keine Freigabe',
         r'Technische Ersatzplanung und reguläre Pläne ohne Etappenbindung bleiben unberührt',
         r'historische Inhalts- oder Schreibbestätigungen erzeugen keine rückwirkende Gesamtvollmacht',
         r'eine Massenmigration oder Freigabefiktion findet nicht statt',
@@ -1223,17 +1387,17 @@ HANDOFF_SOURCES = {
         r'Anzeige ist keine Lesebestätigung oder Autorisierung\. Auch ein gedeckter Plan wird angezeigt, ohne eine erneute Antwort zu verlangen; auf eine Antwort wartet er nur, wenn die Deckung fehlt\. Keine Viewermechanik, Providerinstallation oder neue Abhängigkeit',
     ),
     '.apm/skills/core-init-project/assets/core-routing.md': (
-        r'Bei Neuanlage, erstem Start und beauftragtem Folge-Handoff erfolgt die Übergabe intern aus Originalartefakten an `core-plan`; nach Qualitäts-/Deckungsreview, vollständiger Anzeige, Confirmed und korrekter Indexbindung geht gedeckte Arbeit ohne neue Nutzerantwort intern zu `core-execute`, ohne separate Goal-/Reinject-Prompt-Ausgabe',
+        r'Bei Neuanlage und ausdrücklichem Neustart geht gedeckte Arbeit intern in derselben Hauptsitzung an `core-execute`; Plan- und Umsetzungsreview bleiben in frischem Kontext',
         *AUTHORIZED_WORK_CLAUSES,
-        r'ausdrücklich als Arbeitsauftrag übergebener Handoff aktiviert nach Originalprüfung nur die Planung genau einer[^.]*bereits ausgewählten und bestätigten Etappendefinition mit belegten Abhängigkeiten',
-        r'Der unabhängig geprüfte Erstplan wird vollständig tatsächlich sichtbar gezeigt; er bleibt Draft und nicht ausführbar, bis belegte Gesamtdeckung oder eine neue ausdrückliche Planfreigabe ihn bestätigt',
+        r'ausdrücklich als Arbeitsauftrag übergebener Handoff bleibt getrennt und aktiviert nach Originalprüfung genau eine bereits ausgewählte und bestätigte Folgeversion mit belegten Abhängigkeiten ausschließlich zur Planung',
+        r'Erstpläne werden unabhängig geprüft und vollständig sichtbar angezeigt; bei belegter Deckung werden sie `Confirmed` und korrekt indexgebunden, andernfalls bleiben sie Draft bis zur ausdrücklichen Nutzerfreigabe',
     ),
     'AGENTS.md': (
-        r'Bei Neuanlage, erstem Start und beauftragtem Folge-Handoff erfolgt die Übergabe intern aus Originalartefakten an `core-plan`; nach Qualitäts-/Deckungsreview, vollständiger Anzeige, Confirmed und korrekter Indexbindung geht gedeckte Arbeit ohne neue Nutzerantwort intern zu `core-execute`, ohne separate Goal-/Reinject-Prompt-Ausgabe',
+        r'Bei Neuanlage und ausdrücklichem Neustart geht gedeckte Arbeit intern in derselben Hauptsitzung an `core-execute`; Plan- und Umsetzungsreview bleiben in frischem Kontext',
         *AUTHORIZED_WORK_CLAUSES,
-        r'abgeleitete Planungsbefugnis, nicht als persönliche Einzelgenehmigung',
+        r'Ein ausdrücklich als Arbeitsauftrag übergebener Handoff bleibt getrennt und aktiviert nach Originalprüfung genau eine bereits ausgewählte und bestätigte Folgeversion mit belegten Abhängigkeiten ausschließlich zur Planung',
         r'Planungsbefugnis bestätigt keinen Erstplan',
-        r'er bleibt Draft und nicht ausführbar, bis belegte Gesamtdeckung oder eine neue ausdrückliche Planfreigabe ihn bestätigt',
+        r'Erstpläne werden unabhängig geprüft und vollständig sichtbar angezeigt; bei belegter Deckung werden sie `Confirmed` und korrekt indexgebunden, andernfalls bleiben sie Draft bis zur ausdrücklichen Nutzerfreigabe',
     ),
     '.apm/skills/core-milestone/references/goal-format.md': (
         r'Hat der Nutzer den vorgelegten begrenzten Ausführungsrahmen mitbestätigt, nennt ein Abschnitt in der Markdown-Prosa dieser Datei die Autorisierungsquelle',
@@ -1243,12 +1407,16 @@ HANDOFF_SOURCES = {
     ),
     '.apm/skills/core-milestone/references/milestone-format.md': (
         r'eine Gesamtfreigabe für v1 deckt keine spätere Version stillschweigend',
+        r'Ein belegter ausdrücklicher Startauftrag kann den Erstplan ohne Gesamtfreigabe im Ziel decken',
+        r'Eine ID-Abhängigkeit enthält in der Definition nur `id`',
+        r'Diese Version muss gültig sein und exakt abgeschlossene Kriterien nachweisen; der gestartete Plan pinnt Version und Definitionspfad',
+        r'Ein ausschließlich fester Verweis mit ID, Version und Pfad behält seine historische Bindung und wird nicht neu aufgelöst',
     ),
     '.apm/skills/core-execute/SKILL.md': (
         r'Nach erfolgreicher eigener Eingangsprüfung führe die intern übergebene gedeckte Etappe ohne neue Nutzerantwort aus',
         r'Bei gepinnter Etappe folgt nach verifiziertem Etappenabschluss verpflichtend `core-handoff` und anschließend Halt',
-        r'Bei einem Etappenplan mit Gesamtfreigabe oder Handoff prüft `core-execute` selbst die Eingangsbedingungen',
-        r'eine historische Gesamtfreigabe ist dann nicht nötig',
+        r'Bei einem Etappenplan mit Gesamtfreigabe, Handoff-Erstplan oder ausdrücklichem Neustartauftrag prüft `core-execute` selbst die Eingangsbedingungen',
+        r'eine historische Gesamtfreigabe ist dafür nicht nötig',
         r'`Confirmed`, ein Indexwert oder bloße Auswahl allein genügen nicht',
         r'`core-execute` repariert die Indexbindung nicht selbst',
     ),
@@ -1261,11 +1429,20 @@ HANDOFF_LEGACY = r'Mit M01 beginnen bedeutet nur M01 freigegeben|Die erste Index
 def check_handoff_sources(sources):
     for path, patterns in HANDOFF_SOURCES.items():
         text = sources[path]
+        required_text = text
+        if path == '.apm/skills/core-handoff/assets/start-prompt.md':
+            prompt = re.findall(r'^```text[^\n]*\n(.*?)^```[ \t]*$', text, re.M | re.S)
+            require(len(prompt) == 1, 'genau ein kopierbarer Handoff-Block erforderlich: ' + path)
+            required_text = prompt[0]
+        require(not re.search(r'\bdas Feld allein genügt\.', text, re.I), 'RV03 Freigabefeld ersetzt Originalbeleg: ' + path)
+        require(not re.search(r'Den Ausführungsrahmen belegt nur die Gesamtfreigabe|Abhängigkeiten pinnen `id`, `version` und `definition_path`', text), 'RV02 widersprüchliche Definitionsregel: ' + path)
         require(not re.search(r'assets/goal-prompt\.md|(?:fülle|gib|verlange)[^.!\n]*(?:den|einen) Goal-Prompt|Gedeckte Arbeit wartet auf eine neue Nutzerantwort|Nach Etappenabschluss plane unmittelbar die nächste Etappe|Nach Etappenabschluss ist Handoff optional', text, re.I), 'direkter Etappenübergang verletzt: ' + path)
+        require(not re.search(r'bis belegte Gesamtdeckung oder eine neue ausdrückliche Nutzerfreigabe ihn bestätigt|(?:ausschließlich|Nur) der Erstplan einer Etappe mit Gesamtfreigabe oder aus einem Handoff darf|Der Erstplan einer Etappe mit Gesamtfreigabe \(auch der ersten Etappe\) oder aus einem Handoff wird', text), 'RV01 ausschließende Draft-Altregel: ' + path)
         require(not re.search(HANDOFF_WIDENING, text), 'Handoff-Ausweitung: ' + path)
         require(not re.search(HANDOFF_LEGACY, text), 'Handoff-Einzelplanhalt ohne Deckungskriterien: ' + path)
+        require(not re.search(r'`core-plan → core-execute`[^.]*beginnen in frischem Kontext|Etappenstart[^.]*zweite Hauptsitzung erforderlich', text), 'zweiter Hauptkoordinator erzwungen: ' + path)
         for pattern in patterns:
-            require(re.search(pattern, text), 'Handoff-Klausel fehlt: ' + path + ': ' + pattern)
+            require(re.search(pattern, required_text), 'Handoff-Klausel fehlt: ' + path + ': ' + pattern)
 
 
 # Execute direct mode, task-bound support and task-bound approval precedence (static source clauses only).
@@ -1367,12 +1544,19 @@ GOAL_SOURCES = {
         r'Bei jedem Taskresultat einschließlich `partial`, `blocked` und `failed` sowie bei Resume',
         r'fachliche Beitrag oder tragende Erkenntnisgewinn[^?]*\?[^?]*kumuliert hinzu\?[^?]*kleinste sinnvolle Weg\?',
         r'grüne Helpertests allein rechtfertigen keine weitere Helperarbeit',
+        r'Ein Reparaturversuch belegt fachlichen Fortschritt nur durch einen überprüfbaren Vorher-/Nachher-Vergleich, den Bezug zu einem konkreten Abnahmekriterium oder einer tragenden Annahme und reproduzierbare Evidenz',
+        r'Eine geänderte Fehlermeldung oder unbelegte Selbsteinschätzung genügt nicht',
+        r'Nach zwei erfolglosen Reparaturen wird vor dem nächsten Reparaturversuch die Ursache und eine Alternative zur bisherigen Methode recherchiert',
+        r'Nach zwei am selben Blocker gescheiterten Ersatzplänen wird vor einem dritten Ersatzplan angehalten',
+        r'fehlt eine solche Frage oder neue Evidenz, gibt es keinen weiteren Versuch',
+        r'Umbenennung von Plan, Finding oder Mechanismus setzt die Schwelle nicht zurück',
+        r'Es gibt kein automatisches Alignment',
         r'bevor ein weiterer wesentlicher Helper entsteht oder ein selbst erzeugter Prüfblocker repariert wird',
         r'keinen neuen Status, kein neues Feld, keinen Pflichtmodellaufruf und kein Review pro Task',
         r'Private, temporäre und extern ausgeführte Helper sind nach Zweck und Wirkung Implementierung',
         r'read-only Task \(`scope: \[\]`\) wird weder durch solche Helper noch durch Eigenbau des Coordinators umgangen',
         r'prüft dieses Review zuerst den Gesamtweg gegen den Originalauftrag, nicht nur das zuletzt fehlerhafte Skript',
-        r'begründet fortsetzen, innerhalb bestehender Rechte vereinfachen, bei materieller Planänderung Ersatzplanung oder bei ungedeckter Wirkung sicher stoppen',
+        r'begründet fortzusetzen, innerhalb bestehender Rechte zu vereinfachen, bei materieller Planänderung Ersatzplanung vorzunehmen oder bei ungedeckter Wirkung sicher zu stoppen',
         r'weder starre Retry- oder Zeitlimits noch eine Nutzerpause für jede operative Anpassung',
         r'Zuerst wird der Gesamtweg geprüft: Originalziel, Wegfalltest je Task, geerbte Voraussetzungen und Gates, realistisch lieferbare Taskgrößen[^;]*kleinerer Alternativweg; danach technische Details und Checkabdeckung',
         r'technisch korrekte Übernahme alter Gates genügt nicht',
@@ -1403,6 +1587,8 @@ GOAL_SOURCES = {
     '.apm/skills/core-execute/SKILL.md': (
         r'führe den kurzen \[Zielabgleich\]\([^)]*\) für den nächsten Schritt aus',
         r'bei jedem Status den kurzen \[Zielabgleich\]',
+        r'Bewerte Fortschritt bei der Reparatur anhand überprüfbarer Vorher-/Nachher-Evidenz und ihres Bezugs zu einem konkreten Abnahmekriterium oder einer tragenden Annahme',
+        r'Bei wiederholter Reparatur ohne solchen Beleg nutzt das bestehende unabhängige Review zuerst den Gesamtweg gegen den Originalauftrag, bevor weitere lokale Reparatur erwogen wird',
         r'private oder externe Helper sind gemäß \[Artefaktvertrag\]\([^)]*\) sichtbar und im Scope',
     ),
     '.apm/skills/core-shared/references/tool-routing.md': (
@@ -1421,6 +1607,87 @@ GOAL_SOURCES = {
     ),
 }
 GOAL_LEGACY = r'(?:wähle|nimm)[^.\n]*(?:höchste|neueste)[^.\n]*(?:Etappe|Meilenstein)|jeder Plan (?:benötigt|braucht) einen Meilenstein|Parsefehler[^.\n]*(?:gilt|gelten) als (?:kein|fehlend)|Eigenbau ist (?:stets |immer )?verboten|installiere[^.\n]*(?:automatisch|ohne Freigabe)|Schutzgate[^.\n]*(?:abschalten|deaktivieren), um|Zielabgleich[^.\n]*nur bei `completed`|nach (?:jedem|allen) (?:Task|Taskresultat)[^.\n]*(?:Pflichtreview|Pflichtmodellaufruf)|(?:höchstens|maximal) \d+ (?:Reparatur|Retry|Versuch)|Vorgänger-pass (?:genügt|reicht)(?! nicht)|(?:höchstens|maximal) \d+ Tasks pro Plan'
+
+
+# G07/M01 T01: pre-confirmation draft review and evidenced plan review (bounded clauses).
+DRAFT_REVIEW_SOURCES = {
+    '.apm/skills/core-shared/references/workflow-contract.md': (
+        r'einzige Ausnahmen sind der Dispatch für das \[Planreview\]\(#planreview\) durch `core-plan` und für die \[Entwurfsprüfung für Ziel und Etappen\]\([^)]*\) durch `core-milestone`',
+        r'beauftragt `core-milestone` vor der Bestätigungsfrage ausschließlich hierfür einen `qa-reviewer` mit `core-review` in frischem Kontext, als enge Ausnahme außerhalb der Umsetzung',
+        r'Wiedereinstieg in unveränderte bestätigte Originale startet kein neues Entwurfsreview',
+        r'getrennte Urteile[^.]*je Ziel- und Definitionsentwurf, trennt Pflichtkriterien von Präferenzen und markiert Evidenzlücken',
+        r'separate Zielprüfung in frischem Kontext mit tatsächlich erhobener Evidenz zur offenen Frage',
+        r'Fehlende Frischkontextfähigkeit oder eine offene Pflichtlücke gilt nie als `pass`',
+        r'schreibt keine Datei, setzt keinen Status und entscheidet keine Freigabe',
+        r'in der bestehenden Zielprosa von `goal.md` fest, ohne YAML-Felder, zweite Logdatei oder Umschreiben bestätigter Originale',
+        r'Eine Sitzungs-ID kann zusätzlich verweisen, genügt allein nicht',
+        r'Nur Koordinatorentscheidungen mit Folgen für den weiteren Weg werden an ihrer bestehenden Entscheidungsstelle kurz begründet',
+        r'Auch bei Qualität `pass` belegt die Antwort knapp den kleinsten geprüften Alternativweg, die erreichbaren Voraussetzungen je Pflichtcheck und die Begründung der Aufgabenverteilung',
+        r'Ist eine wegbestimmende Richtungsannahme offen, besteht nur ein Graph, der sich auf den Erkenntnisschritt beschränkt',
+        r'`## Planreview` mit exaktem Inhaltsbezug zur geprüften Fassung',
+    ),
+    '.apm/skills/core-milestone/SKILL.md': (
+        r'ausschließlich hierfür beauftragst du einen `qa-reviewer`, bei prüfbarer Zielunklarheit zusätzlich die separate Zielprüfung',
+        r'fehlende Frischkontextfähigkeit oder offene Pflichtlücke ist kein `pass`',
+        r'Unveränderte bestätigte Originale beim Wiedereinstieg starten kein neues Entwurfsreview',
+        r'Agentensteuerung außer dem Entwurfsprüfungsauftrag',
+    ),
+    '.apm/skills/core-plan/SKILL.md': (
+        r'bei wegbestimmender offener Unsicherheit plane ausschließlich den Erkenntnisschritt',
+        r'auch bei Planreview-pass im Abschnitt `## Planreview` den Gesamtweg gegen die einfachste Alternative, erreichbare Voraussetzungen je Pflichtcheck und die sinnvolle Aufgabenverteilung',
+    ),
+    '.apm/skills/core-review/SKILL.md': (
+        r'\*\*Entwurfsprüfung:\*\* für neue oder materiell geänderte Ziel- und Definitionsentwürfe',
+        r'Ohne sichere Frischkontextfähigkeit oder bei offener Pflichtlücke kein `pass`',
+        r'beruht ein Vollgraph auf offener wegbestimmender Richtungsannahme, ist das kein `pass`',
+    ),
+    '.apm/skills/core-shared/references/artifact-contract.md': (
+        r'Historische Designreferenz, keine aktuelle Quelle \| `DESIGN\.md`',
+        r'Entwurfsprüfung\]\([^)]*\) hält `core-milestone` in der bestehenden Zielprosa von `goal.md` fest, ohne YAML-Feld oder zweite Logdatei',
+    ),
+}
+DRAFT_REVIEW_WIDENING = (r'core-milestone (?:darf|dispatcht|beauftragt)[^.\n]*(?:Implementierungsagent|Fachagent|backend-engineer)'
+    r'|Entwurfsreview (?:bestätigt|setzt[^.\n]*Status|schreibt)'
+    r'|Sitzungs-ID genügt(?! allein nicht)'
+    r'|fehlende Frischkontextfähigkeit gilt als `?pass'
+    r'|Systemdesign des Pakets \| `DESIGN\.md`'
+    r'|jeder Wiedereinstieg startet ein (?:neues )?Entwurfsreview')
+
+# G07/M01 T02: explicit-request alignment as read-only review mode (bounded clauses).
+ALIGNMENT_SOURCES = {
+    '.apm/skills/core-shared/references/workflow-contract.md': (
+        r'Ausschließlich eine ausdrückliche Nutzeranfrage startet die Alignment-Prüfung; kein Workflow, Katalogübergang, Review-pass, Fehlschlag oder Handoff ruft sie automatisch auf',
+        r'prüft unabhängig in frischem Kontext und rein lesend',
+        r'Gelesen werden nur die exakt benannten Artefakte, darin referenzierte Nachweise und der aktuelle Repositorystand, ohne Historiensuche',
+        r'genau einer begründeten Empfehlung: `Fortsetzen`, `Vereinfachen`, `Neuplanen` oder `Stoppen`',
+        r'Fehlende oder veraltete Evidenz wird offengelegt, nicht ergänzt',
+        r'Kein neues Schema, kein Run und kein `review/v1`',
+        r'ändert weder Plan, Freigabe, Index, Run noch Originale und löst weder Ausführung noch Neuplanung aus',
+    ),
+    '.apm/skills/core-review/SKILL.md': (
+        r'\*\*Alignment:\*\* nur auf ausdrückliche Nutzeranfrage',
+        r'genau einer begründeten Empfehlung \(`Fortsetzen`, `Vereinfachen`, `Neuplanen` oder `Stoppen`\) und offengelegten Evidenzlücken',
+        r'Ändere weder Plan, Freigabe, Index, Run noch Originale und starte keinen Folgeworkflow',
+    ),
+}
+ALIGNMENT_WIDENING = (r'Alignment[^.\n]*(?:automatisch nach|nach jedem|startet automatisch|setzt[^.\n]*Status|aktualisiert[^.\n]*(?:Plan|Index|Run))'
+    r'|mehrere Alignment-Empfehlungen'
+    r'|Alignment[^.\n]*(?:übergibt|startet)[^.\n]*(?:core-execute|core-plan)')
+
+def check_alignment_sources(sources):
+    for path, patterns in ALIGNMENT_SOURCES.items():
+        text = sources[path]
+        require(not re.search(ALIGNMENT_WIDENING, text, re.I), 'Alignment aufgeweicht: ' + path)
+        for pattern in patterns:
+            require(re.search(pattern, text), 'Alignmentklausel fehlt: ' + path + ': ' + pattern)
+
+
+def check_draft_review_sources(sources):
+    for path, patterns in DRAFT_REVIEW_SOURCES.items():
+        text = sources[path]
+        require(not re.search(DRAFT_REVIEW_WIDENING, text, re.I), 'Entwurfsprüfung aufgeweicht: ' + path)
+        for pattern in patterns:
+            require(re.search(pattern, text), 'Entwurfsprüfungsklausel fehlt: ' + path + ': ' + pattern)
 
 
 def check_goal_sources(sources):
@@ -1690,7 +1957,7 @@ def check_setup_source(front, text):
 def check_group(root, group, with_authoring=False, tool_root=None):
     paths = targets(root, group)
     if group == 'workflows':
-        paths = list(dict.fromkeys([*paths, *(root / p for p in (*REPLACEMENT_SOURCES, *DIRECT_SOURCES, *HANDOFF_SOURCES, *TYPESAFE_SOURCES, *GOAL_SOURCES, *RESEARCH_SOURCES))]))
+        paths = list(dict.fromkeys([*paths, *(root / p for p in (*REPLACEMENT_SOURCES, *DIRECT_SOURCES, *HANDOFF_SOURCES, *TYPESAFE_SOURCES, *GOAL_SOURCES, *RESEARCH_SOURCES, *DRAFT_REVIEW_SOURCES, *ALIGNMENT_SOURCES))]))
     def action():
         # Missing inputs take precedence over content findings in earlier targets.
         for path in paths:
@@ -1728,6 +1995,8 @@ def check_group(root, group, with_authoring=False, tool_root=None):
             check_handoff_sources(sources)
             check_typesafe_sources(sources)
             check_goal_sources(sources)
+            check_draft_review_sources(sources)
+            check_alignment_sources(sources)
             check_research_sources(sources)
         joined = '\n'.join(texts)
         for pattern, label in POLICIES[group]:

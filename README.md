@@ -42,6 +42,17 @@ Beispiele:
 
 > Nutze core-review für eine unabhängige Prüfung. Implementiere keine Korrekturen.
 
+Beispiel für Alignment:
+
+> Prüfe mit core-review, ob dieser Plan noch zum Ziel passt. Ändere nichts.
+
+`core-review` prüft unabhängig und read-only: Planentwürfe, Ziel- und
+Etappenentwürfe vor ihrer Bestätigung und integrierte Umsetzungen. Eine
+Alignment-Prüfung läuft nur auf ausdrücklichen Auftrag und liefert genau eine
+begründete Empfehlung, ohne Plan, Freigabe oder Status zu ändern. Maßgeblich
+ist der
+[Workflowvertrag](.apm/skills/core-shared/references/workflow-contract.md).
+
 Für die Projekteinrichtung prüft `core-init-project` Repository und Code-Intelligence-Bereitschaft. Gortex ist primär; ein Serena-Fallback muss für das konkrete Projekt ausdrücklich eingerichtet sein. Änderungen an Providerkonfiguration oder `AGENTS.md` brauchen ihre eigene Freigabe.
 
 ## Skills
@@ -64,7 +75,7 @@ Du entscheidest über Ziel, Umfang und freizugebende Aktionen. Ein erlaubter Dat
 
 Die ausführlichen Regeln stehen in den [Workflow-](.apm/skills/core-shared/references/workflow-contract.md), [Artefakt-](.apm/skills/core-shared/references/artifact-contract.md), [Toolrouting-](.apm/skills/core-shared/references/tool-routing.md) und [Verifikationsverträgen](.apm/skills/core-shared/references/verification.md). Architektur, Paketquellen, Prüfungen und Betrieb stehen im [Entwicklungsleitfaden](docs/development.md).
 
-[Design und Architektur](DESIGN.md) · [Versionshistorie](CHANGELOG.md) · [Lizenz](LICENSE)
+[Historisches Design, nicht verbindlich](DESIGN.md) · [Versionshistorie](CHANGELOG.md) · [Lizenz](LICENSE)
 
 ## Optionales Qualitätsfeedback
 

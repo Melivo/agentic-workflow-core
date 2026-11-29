@@ -11,10 +11,77 @@ Dieser Leitfaden enthält die technischen Entwicklungs-, Prüf-, Paket- und Rele
 | `scripts/` | Prüfungen, Toolchain, Paket- und Releasewerkzeuge |
 | `tests/` | Vertrags-, Sicherheits- und Integrationstests |
 | `.github/workflows/` | CI und getrennte Releasekette |
-| [DESIGN.md](../DESIGN.md) | Architektur und Workflowüberblick |
+| [DESIGN.md](../DESIGN.md) | Historische Designreferenz, nicht verbindlich; geltende Regeln stehen in den Core-Verträgen und Skills |
 | `.agentic-workflow/` | Lokale Pläne und Run-Artefakte; in diesem Repository von Git ignoriert |
 
 Core-Skills liegen unter `.apm/skills/core-<name>/`; Ordnername und Frontmatter-`name` stimmen überein. `core-init-project` enthält die Providerintegration als interne Komponente. Bestätigte Pläne werden nicht mit Laufstatus überschrieben.
+
+## Legende der Core-Kennungen
+
+Core-Dateien nutzen kurze Kennungen, damit Ziele, Etappen, Pläne, Aufgaben
+und Prüfungen eindeutig benannt sind. Eine Kennung zeigt keinen Status. Ob ein
+Plan bestätigt, ein Lauf abgeschlossen oder eine Prüfung bestanden ist, steht
+nur im jeweiligen Artefakt und in dessen Nachweisen. Die Core-Verträge
+definieren die Kürzel nicht als eigene Liste; diese Legende beschreibt den
+belegten Gebrauch in Verträgen und lokalen Artefakten.
+
+- `G` (Ziel, Goal): übergreifendes, bestätigtes Vorhaben, etwa `G01`.
+  Projektweit eindeutig; Datei `.agentic-workflow/goals/G01/goal.md`.
+- `M` (Etappe, Milestone): abgrenzbarer Teil eines Ziels, etwa `M02`.
+  Eindeutig innerhalb des Ziels.
+- `v` (Version): Definitionsversion einer Etappe, etwa `v1`. Positive ganze
+  Zahl ohne Auffüllung. `M02-v2` wird erst nach ausdrücklicher Auswahl im
+  Index aktiv.
+- `p` (Planfassung): `p01` ist der erste Plan einer Etappenversion, `p02` ein
+  Ersatzplan derselben Version.
+- `r` (Lauf, Run): `r01` ist ein eigenständiger Lauf eines Plans. Fortsetzung
+  und Review-Reparaturen behalten dieselbe Run-ID.
+- `T` (Aufgabe, Task): `T01` innerhalb eines Plans; das Ergebnis steht im
+  Lauf unter `tasks/T01/attempt-01.yaml`.
+- `AC` (Abnahmekriterium der Aufgabe): `AC01` im Plan unter `acceptance`.
+- `MAC` (Abnahmekriterium der Etappe): `MAC01` in der Definitionsdatei
+  `M02-v1.yaml` unter `acceptance`.
+- `GAC` (Abnahmekriterium des Ziels): `GAC01` in `goal.md` unter
+  `goal_acceptance`.
+- `CK` (Prüfung, Check): `CK01` mit Befehl, Arbeitsverzeichnis und erwartetem
+  Ergebnis. Über `covers` deckt sie Akzeptanzkriterien ab.
+- `RV` (Befund, Finding): `RV01` in `review/v1` unter `findings`. `task_id`
+  steht nur bei eindeutiger Taskzuordnung; sonst nennt der Befund mindestens
+  einen klaren `owner` und einen Bereich.
+
+Nummern sind nur innerhalb ihres Bezugs eindeutig: `T01` im selben Plan,
+`CK01` im selben Task, `MAC01` in derselben Etappenversion. Gleiche Nummern in
+anderen Plänen oder Etappen bezeichnen andere Dinge. Eine erfüllte `MAC01`
+überträgt sich nicht auf eine Ersatzversion.
+
+### Zusammengesetzter Name
+
+`G01-M02-v1-p01-r01` bedeutet: Ziel G01, Etappe M02 in Version 1, Plan 1 und
+Lauf 1. Die Namen lauten `plan-G01-M02-v1-p01.md` und
+`run-G01-M02-v1-p01-r01/`. Ziel-, Etappen-, Plan- und Laufnummern haben
+mindestens zwei Ziffern; Versionen schreibt man ohne Auffüllung als `v1`.
+
+Lokaler Beleg, nur gelesen:
+
+`.agentic-workflow/runs/run-G01-M01-v1-p01-r01/tasks/T01/attempt-01.yaml`
+
+enthält Aufgabe `T01` mit `AC01` bis `AC03` und `CK01`. Dessen Status
+`partial` gehört zum Versuch, nicht zur Kennung. Der Ordner
+`.agentic-workflow/` wird in diesem Repository von Git ignoriert. Direktläufe
+ohne Plan folgen keinem G-M-v-p-r-Namensschema; ihre Grundlage ist die
+`request.md`, etwa in `.agentic-workflow/runs/direct-id-legende/`.
+
+Maßgeblich sind der [Artefaktvertrag][artefakt], das [Ziel-Format][ziel], das
+[Definitionsformat][definition] und das [Indexformat][index] sowie der
+[Review-Befund][review]. Die Namensregeln prüft
+[`scripts/check_core_contracts.py`][pruefung].
+
+[artefakt]: ../.apm/skills/core-shared/references/artifact-contract.md
+[ziel]: ../.apm/skills/core-milestone/references/goal-format.md
+[definition]: ../.apm/skills/core-milestone/references/milestone-format.md
+[index]: ../.apm/skills/core-milestone/references/milestone-index-format.md
+[review]: ../.apm/skills/core-shared/assets/review-finding.yaml
+[pruefung]: ../scripts/check_core_contracts.py
 
 ## Paketinstallation
 

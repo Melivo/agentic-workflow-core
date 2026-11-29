@@ -1,6 +1,11 @@
-# Agentic Workflow Core — finales Systemdesign
+# Agentic Workflow Core — historisches Systemdesign
 
-**Status:** Final und verbindlich
+> **Veraltet und nicht verbindlich.** Für aktuelle Vorhaben gelten die
+> bestätigten Ziel- und Meilensteindateien sowie die zugehörigen Pläne unter
+> `.agentic-workflow/`. Dieses Dokument ist nur eine historische Referenz;
+> seine Ablauf-, Dispatch- und Freigaberegeln begründen keine Autorität.
+
+**Historischer Entwurfsstand**
 **Geltungsbereich:** öffentliches Microsoft-APM-Paket und dessen Workflow-Werkbank
 **Kanonische Paketquelle:** `.apm/`
 **Kernablauf (Planmodus):** `core-brainstorm? → core-plan → core-review (Planreview, Text) → Planfreigabe + Ausführungsauftrag → core-execute ↔ core-review (Umsetzungsreview)`. Für den Etappen-Erstplan gilt der zentrale [Handoff- und Freigabevertrag](.apm/skills/core-shared/references/workflow-contract.md#handoff-abgeleitete-planungsbefugnis-und-erstplanfreigabe): bei belegter Gesamtdeckung führt die intern übergebene, geprüfte und vollständig angezeigte `Confirmed`-Datei nach Indexbindung ohne zusätzliche Nutzerantwort zu Execute.
@@ -8,7 +13,9 @@
 
 ## 1. Zweck und Autorität
 
-Dieses Dokument konsolidiert die Entwürfe unter `reference/source-material/design-drafts/` zu einer einzigen Architektur. Es ist für die Paketimplementierung die Source of Truth. Frühere Entwürfe und Zwischenprotokolle bleiben als Herkunftsnachweis erhalten, sind bei Widersprüchen aber nachrangig.
+Dieses Dokument fasst den damaligen Architekturentwurf zusammen. Die folgenden
+Abschnitte beschreiben diesen historischen Stand, nicht den heute geltenden
+Ablauf. Frühere Entwürfe und Zwischenprotokolle sind Herkunftsnachweise.
 
 In diesem Repository bezeichnet `DESIGN.md` das Systemdesign der Workflow-Werkbank. Die frühere Aussage, `DESIGN.md` sei ausschließlich für visuelles Design reserviert, gilt nur für Anwendungsprojekte mit einem visuellen Designsystem und wird für dieses Meta-Repository ausdrücklich nicht angewendet.
 

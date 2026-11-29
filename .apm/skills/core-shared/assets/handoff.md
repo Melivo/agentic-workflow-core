@@ -34,6 +34,12 @@ Fülle exakt einen Eingangspfad entsprechend dem Ausführungsmodus: `plan` → b
 
 - `<Akzeptanz- oder Check-ID>`: `<Pfad zur aktuellen Evidenz und kurze beobachtbare Aussage>`
 
+- Entscheidungen: `<exakte Taskversuchs-/Ziel-/Planreferenz mit Grund und
+  Originalbezug; nur fortsetzungsrelevant>`
+- Installationen: `<Originalprüfbezug im Taskversuch mit Zeitpunkt,
+  Werkzeug/Version, Zweck, Umgebung und Ergebnis soweit belegt; sonst nicht
+  ausgeführt oder konkrete Prüflücke>`
+
 ## Bekannte Einschränkungen
 
 - `<offene Evidenzlücke, blockierte Prüfung oder keine>`
